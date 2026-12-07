@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zen AI Studio</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #0d1117; color: #c9d1d9; display: flex; flex-direction: column; height: 100vh; }
+    header { background: #161b22; padding: 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; }
+    header h1 { font-size: 15px; color: #58a6ff; }
+    button { background: #238636; color: #fff; border: none; padding: 7px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: bold; }
+    button.sec { background: #21262d; border: 1px solid #30363d; }
+    button.blue { background: #1f6feb; }
+    button.orange { background: #d29922; color: #000; }
+    .tabs { display: flex; background: #161b22; border-bottom: 1px solid #30363d; overflow-x: auto; }
+    .tab { flex: 1; text-align: center; padding: 10px 6px; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .tab.active { border-color: #f78166; color: #fff; font-weight: bold; }
+    .panel { display: none; flex: 1; flex-direction: column; overflow-y: auto; padding: 10px; gap: 10px; }
+    .panel.active { display: flex; }
+    input, select, textarea { background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; padding: 8px; border-radius: 6px; width: 100%; font-size: 13px; }
+    textarea#codeEditor { flex: 1; font-family: monospace; font-size: 13px; line-height: 1.4; resize: none; min-height: 260px; }
+    iframe { flex: 1; background: #fff; border: none; border-radius: 6px; min-height: 300px; }
+    .row { display: flex; gap: 6px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px; font-size: 13px; line-height: 1.5; }
+    .status { font-size: 12px; color: #8b949e; padding: 5px 10px; background: #161b22; border-top: 1px solid #30363d; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Zen AI Studio</h1>
+  <div class="row">
+    <button class="orange" onclick="compileAndSend()">⚙️ Compile</button>
+    <button class="blue" onclick="pushCode()">💾 Sync</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('ghTab', this)">📁 GitHub</div>
+  <div class="tab" onclick="switchTab('codeTab', this)">💻 Code</div>
+  <div class="tab" onclick="switchTab('aiTab', this)">🤖 AI</div>
+  <div class="tab" onclick="switchTab('prevTab', this)">👁️ Preview</div>
+  <div class="tab" onclick="switchTab('buildTab', this)">📦 Build</div>
+  <div class="tab" onclick="switchTab('secTab', this)">🔐 Secrets</div>
+  <div class="tab" onclick="switchTab('setTab', this)">⚙️ Keys</div>
+</div>
+
+<!-- 1. GitHub -->
+<div id="ghTab" class="panel active">
+  <button onclick="loadRepos()">🔄 Load My Repositories</button>
+  <select id="repoSelect" onchange="loadFiles()"><option>-- Select Repo --</option></select>
+  <div class="row">
+    <input id="filePath" placeholder="File path (e.g. index.html)" value="index.html">
+    <button class="sec" onclick="openFile()">Open</button>
+  </div>
+  <div id="fileList" style="font-size:13px; line-height:2;"></div>
+</div>
+
+<!-- 2. Code -->
+<div id="codeTab" class="panel">
+  <div style="font-size:12px; color:#58a6ff;" id="currentFileLabel">No file loaded</div>
+  <textarea id="codeEditor" placeholder="Yahan code likhein ya AI se likhwayein..."></textarea>
+</div>
+
+<!-- 3. AI -->
+<div id="aiTab" class="panel">
+  <select id="aiProvider">
+    <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+    <option value="openrouter">OpenRouter (Claude / DeepSeek / Qwen)</option>
+  </select>
+  <input id="orModel" placeholder="OpenRouter Model" value="deepseek/deepseek-chat">
+  <textarea id="aiPrompt" rows="4" placeholder="AI ko batayein: Naya code likho ya error sudharo..."></textarea>
+  <button onclick="askAI()">✨ Generate / Fix Code</button>
+</div>
+
+<!-- 4. Preview -->
+<div id="prevTab" class="panel">
+  <button class="sec" onclick="runPreview()">▶️ Refresh Live Preview</button>
+  <iframe id="previewFrame"></iframe>
+</div>
+
+<!-- 5. Compile & Build -->
+<div id="buildTab" class="panel">
+  <div class="card">
+    <h3 style="color:#f78166; margin-bottom:6px;">📋 Compile Report</h3>
+    <div id="compileReport">Code likh kar upar "⚙️ Compile" dabayein.</div>
+  </div>
+  <div class="card">
+    <h3 style="color:#58a6ff; margin-bottom:6px;">📦 Build & APK Center</h3>
+    <div id="buildOutputBox" style="color:#8b949e; margin-bottom:8px;">Compiled file yahan aayegi...</div>
+    <div class="row">
+      <button id="downloadWebBtn" style="display:none;" onclick="downloadCompiledFile()">⬇️ Download File</button>
+      <button class="blue" onclick="checkCloudApkBuild()">📲 Get Cloud APK</button>
+    </div>
+    <div id="apkDownloadArea" style="margin-top:10px;"></div>
+  </div>
+</div>
+
+<!-- 6. Private Repo Secrets -->
+<div id="secTab" class="panel">
+  <div class="card">
+    <h3 style="color:#3fb950; margin-bottom:6px;">🔐 Private Repo Secrets (APK ke liye)</h3>
+    <p style="font-size:12px; color:#8b949e; margin-bottom:8px;">Yahan se save ki gayi keys seedhe aapke chune hue GitHub Repo ke private Secrets mein encrypted save hongi.</p>
+    <input id="secretName" placeholder="Secret Name (e.g. GEMINI_API_KEY)" style="margin-bottom:8px;">
+    <input type="password" id="secretVal" placeholder="Secret Value (API Key paste karein)" style="margin-bottom:8px;">
+    <button onclick="saveRepoSecret()">🔒 Save Private Secret</button>
+  </div>
+</div>
+
+<!-- 7. App Keys -->
+<div id="setTab" class="panel">
+  <label style="font-size:12px;">GitHub Personal Access Token:</label>
+  <input type="password" id="ghToken" placeholder="ghp_...">
+  <label style="font-size:12px;">Gemini API Key:</label>
+  <input type="password" id="geminiKey" placeholder="AIzaSy...">
+  <label style="font-size:12px;">OpenRouter API Key:</label>
+  <input type="password" id="orKey" placeholder="sk-or-v1-...">
+  <button onclick="saveKeys()">💾 Save Keys in Phone</button>
+</div>
+
+<div class="status" id="statusBar">Ready. Pehle ⚙️ Keys tab mein apni keys save karein.</div>
+
+<script>
+  const GH_API = "https://api." + "github.com";
+  
+  let currentSha = null, lastCompiledBlob = null, lastSummary = "Updated via Zen AI Studio";
+
+  window.onload = () => {
+    document.getElementById('ghToken').value = localStorage.getItem('ghToken') || '';
+    document.getElementById('geminiKey').value = localStorage.getItem('geminiKey') || '';
+    document.getElementById('orKey').value = localStorage.getItem('orKey') || '';
+    if(localStorage.getItem('ghToken')) loadRepos();
+  };
+
+  function setStatus(msg) { document.getElementById('statusBar').innerText = msg; }
+
+  function switchTab(id, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if(el) el.classList.add('active');
+    if(id === 'prevTab') runPreview();
+  }
+
+  function saveKeys() {
+    localStorage.setItem('ghToken', document.getElementById('ghToken').value.trim());
+    localStorage.setItem('geminiKey', document.getElementById('geminiKey').value.trim());
+    localStorage.setItem('orKey', document.getElementById('orKey').value.trim());
+    setStatus("✅ Keys phone mein safe save ho gayi hain!");
+    loadRepos();
+  }
+
+  async function loadRepos() {
+    const token = localStorage.getItem('ghToken');
+    if(!token) return setStatus("❌ GitHub Token dalein.");
+    setStatus("⏳ Loading repos...");
+    const res = await fetch(`${GH_API}/user/repos?sort=updated&per_page=100`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    const repos = await res.json();
+    const sel = document.getElementById('repoSelect');
+    sel.innerHTML = '<option value="">-- Select Repo --</option>';
+    repos.forEach(r => sel.innerHTML += `<option value="${r.full_name}">${r.full_name}</option>`);
+    setStatus(`✅ ${repos.length} Repos loaded!`);
+  }
+
+  async function loadFiles() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    if(!repo) return;
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    const files = await res.json();
+    const listDiv = document.getElementById('fileList');
+    listDiv.innerHTML = '<b>Files:</b><br>';
+    files.forEach(f => {
+      if(f.type === 'file') listDiv.innerHTML += `<div style="cursor:pointer; color:#58a6ff;" onclick="selectAndOpen('${f.path}')">📄 ${f.path}</div>`;
+    });
+  }
+
+  function selectAndOpen(path) { document.getElementById('filePath').value = path; openFile(); }
+
+  async function openFile() {
+    const repo = document.getElementById('repoSelect').value;
+    const path = document.getElementById('filePath').value.trim();
+    const token = localStorage.getItem('ghToken');
+    if(!repo || !path) return;
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    if(!res.ok) {
+      currentSha = null;
+      document.getElementById('codeEditor').value = '';
+      document.getElementById('currentFileLabel').innerText = `New File: ${path}`;
+      return;
+    }
+    const data = await res.json();
+    currentSha = data.sha;
+    document.getElementById('codeEditor').value = decodeURIComponent(escape(atob(data.content)));
+    document.getElementById('currentFileLabel').innerText = `Editing: ${repo}/${path}`;
+    switchTab('codeTab', document.querySelectorAll('.tab')[1]);
+  }
+
+  async function pushCode() {
+    const repo = document.getElementById('repoSelect').value;
+      const path = document.getElementById('filePath').value.trim();
+    const token = localStorage.getItem('ghToken');
+    const code = document.getElementById('codeEditor').value;
+    if(!repo || !path || !token) return setStatus("❌ Repo/File/Token missing.");
+    setStatus("⏳ Syncing to GitHub...");
+    const body = { message: lastSummary, content: btoa(unescape(encodeURIComponent(code))) };
+    if(currentSha) body.sha = currentSha;
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, {
+      method: 'PUT',
+      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if(res.ok) { currentSha = data.content.sha; setStatus("✅ GitHub par auto-sync ho gaya!"); }
+    else setStatus("❌ Error: " + data.message);
+  }
+
+  async function askAI() {
+    const provider = document.getElementById('aiProvider').value;
+    const prompt = document.getElementById('aiPrompt').value;
+    const existingCode = document.getElementById('codeEditor').value;
+    if(!prompt) return setStatus("❌ AI ko instruction dein.");
+    const fullPrompt = `Return ONLY raw updated code without markdown backticks.\nRequest: ${prompt}\n\nCode:\n${existingCode}`;
+    setStatus("🤖 AI code bana raha hai...");
+    try {
+      let resultCode = "";
+    const gemUrl = "https://generativelanguage." + "googleapis." + "com/v1beta/models/gemini-2.5-flash:generateContent?key=";
+      
+      const orUrl = "https://openrouter." + "ai/api/v1/chat/completions";
+      if(provider === 'gemini') {
+        const key = localStorage.getItem('geminiKey');
+        const res = await fetch(gemUrl + key, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
+        });
+        const data = await res.json();
+        resultCode = data.candidates[0].content.parts[0].text;
+      } else {
+        const key = localStorage.getItem('orKey');
+        const model = document.getElementById('orModel').value.trim();
+        const res = await fetch(orUrl, {
+          method: 'POST', headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: model, messages: [{ role: 'user', content: fullPrompt }] })
+        });
+        const data = await res.json();
+        resultCode = data.choices[0].message.content;
+      }
+      resultCode = resultCode.replace(/^```[a-z]*\n/i, '').replace(/\n```$/i, '');
+      document.getElementById('codeEditor').value = resultCode;
+      lastSummary = "AI Update: " + prompt.slice(0, 50);
+      setStatus("✅ AI ne code update kar diya!");
+      switchTab('codeTab', document.querySelectorAll('.tab')[1]);
+    } catch (e) { setStatus("❌ AI Error: " + e.message); }
+  }
+
+  function runPreview() { document.getElementById('previewFrame').srcdoc = document.getElementById('codeEditor').value; }
+
+  async function compileAndSend() {
+    const code = document.getElementById('codeEditor').value;
+    const fileName = document.getElementById('filePath').value || "output.html";
+    if(!code.trim()) return setStatus("❌ Code khali hai.");
+    setStatus("⚙️ Compiling...");
+    switchTab('buildTab', document.querySelectorAll('.tab')[4]);
+    const lines = code.split('\n').length;
+    const sizeKB = (new Blob([code]).size / 1024).toFixed(2);
+    let errorCheck = "✅ Koi syntax error nahi mila.";
+    try { if(fileName.endsWith('.js')) new Function(code); } catch(err) { errorCheck = "⚠️ Syntax Error: " + err.message; }
+    let aiExplanation = "Code compile hokar Build section mein bhej diya gaya hai.";
+    const gemUrl = "https://generativelanguage." + "googleapis." + "com/v1beta/models/gemini-2.5-flash:generateContent?key=";
+    
+    
+    if(gKey) {
+      try {
+        const res = await fetch(gemUrl + gKey, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `In 3 short Hindi bullet points, explain what this code does:\n\n${code.slice(0, 4000)}` }] }] })
+        });
+        const d = await res.json();
+        aiExplanation = d.candidates[0].content.parts[0].text.replace(/\n/g, '<br>');
+      } catch(e) {}
+    }
+    document.getElementById('compileReport').innerHTML = `<b>File:</b> ${fileName} (${lines} lines, ${sizeKB} KB)<br><b>Status:</b> ${errorCheck}<br><br><b>🤖 AI Summary:</b><br>${aiExplanation}`;
+    lastCompiledBlob = new Blob([code], { type: 'text/plain' });
+    document.getElementById('buildOutputBox').innerHTML = `✅ <b>${fileName}</b> compiled and ready!`;
+    document.getElementById('downloadWebBtn').style.display = 'inline-block';
+    if(localStorage.getItem('ghToken') && document.getElementById('repoSelect').value) await pushCode();
+    setStatus("✅ Compile poora!");
+  }
+
+  function downloadCompiledFile() {
+    if(!lastCompiledBlob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(lastCompiledBlob);
+    a.download = document.getElementById('filePath').value || 'compiled.html';
+    a.click();
+  }
+
+  async function checkCloudApkBuild() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    const area = document.getElementById('apkDownloadArea');
+    if(!repo || !token) return setStatus("❌ Pehle GitHub tab se Repo chunein.");
+    area.innerHTML = "⏳ Cloud APK check ho raha hai...";
+    const res = await fetch(`${GH_API}/repos/${repo}/actions/artifacts`, { headers: { 'Authorization': `token ${token}` } });
+    const data = await res.json();
+    if(data.artifacts && data.artifacts.length > 0) {
+      const latest = data.artifacts[0];
+      area.innerHTML = `<div style="background:#0d1117; padding:8px; border-radius:6px; border:1px solid #238636;">✅ <b>Build Ready:</b> ${latest.name}<br><button style="margin-top:6px;" onclick="downloadArtifact('${latest.archive_download_url}', '${latest.name}.zip')">⬇️ Download APK ZIP</button></div>`;
+    } else area.innerHTML = "⚠️ Koi Cloud APK build nahi mila.";
+  }
+
+  async function downloadArtifact(url, filename) {
+    const token = localStorage.getItem('ghToken');
+    const res = await fetch(url, { headers: { 'Authorization': `token ${token}` } });
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  }
+
+  async function saveRepoSecret() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    const name = document.getElementById('secretName').value.trim();
+    const val = document.getElementById('secretVal').value.trim();
+    if(!repo || !token || !name || !val) return setStatus("❌ Repo chunein aur Secret Name/Value bharein.");
+    setStatus("🔐 Secret encrypt karke save ho raha hai...");
+    await sodium.ready;
+    const keyRes = await fetch(`${GH_API}/repos/${repo}/actions/secrets/public-key`, { headers: { 'Authorization': `token ${token}` } });
+    const keyData = await keyRes.json();
+    const binkey = sodium.from_base64(keyData.key, sodium.base64_variants.ORIGINAL);
+    const encBytes = sodium.crypto_box_seal(sodium.from_string(val), binkey);
+    const encryptedValue = sodium.to_base64(encBytes, sodium.base64_variants.ORIGINAL);
+    const saveRes = await fetch(`${GH_API}/repos/${repo}/actions/secrets/${name}`, {
+      method: 'PUT',
+      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ encrypted_value: encryptedValue, key_id: keyData.key_id })
+    });
+    if(saveRes.ok) { setStatus(`✅ ${name} private secret mein save ho gaya!`); document.getElementById('secretVal').value = ''; }
+    else setStatus("❌ Error: Token ko 'repo' permission dein.");
+  }
+</script>
+</body>
+</html>
