@@ -129,7 +129,8 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-amber" style="flex:1; justify-content:center; padding:11px;" onclick="buildAndGetUpdateLink()">🚀 Save & Build APK</button>
         <button class="btn btn-blue" style="flex:1; justify-content:center; padding:11px;" onclick="getForceUpdateApkLink()">🔄 Get APK Link</button>
-      </div>
+      </div><button class="btn btn-red" style="width:100%; justify-content:center; padding:10px; margin-top:6px;" onclick="diagnoseBuildFailure()">🩺 Why Build Failed? (AI Check)</button>
+      
       <div id="apkStatusBox" style="margin-top:11px;"></div>
     </div>
     <div class="card" id="shareLinkArea" style="display:none;"></div>
@@ -530,7 +531,41 @@
     runPreview();
     switchTab('codeTab', document.querySelectorAll('.tab')[2]);
     setStatus(`✅ ${path} load ho gayi!`);
+  } async function diagnoseBuildFailure() {
+  const repo = document.getElementById('repoSelect').value;
+  const token = localStorage.getItem('ghToken');
+  const box = document.getElementById('apkStatusBox');
+  if(!repo || !token) return setStatus("❌ Pehle GitHub tab se Repo chunein.", false, true);
+
+  setStatus("🔍 Build failure ki asli wajah check ho rahi hai...", true);
+  const runsRes = await fetch(`${GH_API}/repos/${repo}/actions/runs?per_page=1`, {
+    headers: { 'Authorization': `token ${token}` }
+  });
+  const runsData = await runsRes.json();
+  const latestRun = runsData.workflow_runs?.[0];
+  if(!latestRun) return setStatus("⚠️ Koi build run nahi mila.");
+
+  const jobsRes = await fetch(latestRun.jobs_url, { headers: { 'Authorization': `token ${token}` } });
+  const jobsData = await jobsRes.json();
+  let failedSteps = [];
+  jobsData.jobs?.forEach(job => {
+    job.steps?.forEach(step => {
+      if(step.conclusion === 'failure') failedSteps.push(`Job: ${job.name} -> Step Failed: ${step.name}`);
+    });
+  });
+
+  const errorSummary = failedSteps.length ? failedSteps.join('\n') : "Build logs check karein.";
+  const aiAdvice = await callUnifiedAI(`My GitHub APK Build failed at:\n${errorSummary}\n\nExplain in 3 short Hindi bullet points why this happens and which file to fix.`);
+
+  box.innerHTML += `
+    <div style="background:rgba(127,29,29,0.4); border:1px solid #ef4444; padding:12px; border-radius:10px; margin-top:10px;">
+      <b style="color:#f87171;">❌ Build Failure Report:</b><br>
+      <small>${errorSummary}</small><br><br>
+      <b style="color:#38bdf8;">🤖 AI Solution:</b><br>${aiAdvice.replace(/\n/g, '<br>')}
+    </div>`;
+  setStatus("✅ Build failure ka karan mil gaya!");
   }
+  
 </script>
 </body>
 </html>
