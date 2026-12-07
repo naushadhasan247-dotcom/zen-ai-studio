@@ -1,204 +1,58 @@
-<!DOCTYPE html>
-<html lang="hi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>⚡ Zen AI Studio — V6 Multi-AI</title>
-  <style>
-    :root {
-      --bg-dark: #030712;
-      --glass: rgba(15, 23, 42, 0.85);
-      --border: rgba(56, 189, 248, 0.3);
-      --neon-blue: #38bdf8;
-      --neon-purple: #a855f7;
-      --neon-green: #10b981;
-      --neon-amber: #f59e0b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body {
-      background: radial-gradient(circle at top right, #1e1b4b, #030712 55%, #090d16);
-      color: #f8fafc; display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
-    }
-    header {
-      background: rgba(9, 13, 22, 0.92); backdrop-filter: blur(16px);
-      padding: 10px 12px; display: flex; justify-content: space-between;
-      align-items: center; border-bottom: 1px solid var(--border);
-    }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand-logo {
-      width: 32px; height: 32px; border-radius: 9px;
-      background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
-      display: flex; align-items: center; justify-content: center; font-size: 17px;
-      box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
-    }
-    .brand h1 {
-      font-size: 17px; font-weight: 900;
-      background: linear-gradient(90deg, #fff, #38bdf8, #c084fc);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .btn {
-      border: none; padding: 8px 11px; border-radius: 9px; font-size: 12px;
-      font-weight: 800; cursor: pointer; display: inline-flex; align-items: center;
-      gap: 5px; transition: all 0.25s ease;
-    }
-    .btn:active { transform: scale(0.95); }
-    .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; }
-    .btn-amber { background: linear-gradient(135deg, #fbbf24, #d97706); color: #000; }
-    .btn-blue { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
-    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
-    .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
-    .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid var(--border); }
-
-    /* Save Button Dim/Success State */
-    .btn-saved-dim {
-      opacity: 0.55 !important;
-      background: #065f46 !important;
-      color: #6ee7b7 !important;
-      border: 1.5px solid #10b981 !important;
-      pointer-events: none;
-    }
-
-    #liveBanner {
-      background: rgba(15, 23, 42, 0.95); color: #38bdf8; padding: 7px 12px;
-      font-size: 12.5px; font-weight: 700; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 8px;
-    }
-    .spinner {
-      width: 14px; height: 14px; border: 2.5px solid #38bdf8;
-      border-top-color: transparent; border-radius: 50%;
-      animation: spin 0.7s linear infinite; display: none; flex-shrink: 0;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .tabs {
-      display: flex; background: rgba(9, 13, 22, 0.95);
-      border-bottom: 1px solid var(--border); overflow-x: auto; padding: 4px; gap: 4px;
-    }
-    .tab {
-      flex: 1; text-align: center; padding: 8px 4px; font-size: 11px;
-      color: #94a3b8; cursor: pointer; border-radius: 9px; white-space: nowrap;
-      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px;
-    }
-    .tab span.ico { font-size: 17px; }
-    .tab.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.22));
-      color: #fff; border: 1px solid rgba(56, 189, 248, 0.5);
-    }
-
-    .panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
-    .panel.active { display: flex; }
-
-    .split-container { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
-    @media (min-width: 768px) { .split-container { flex-direction: row; } }
-
-    .preview-pane {
-      flex: 1.2; display: flex; flex-direction: column;
-      border-bottom: 2px solid var(--border); background: #020617; min-height: 44%;
-    }
-    .preview-pane.fullscreen { position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; z-index: 9999; }
-    .pane-header {
-      background: linear-gradient(90deg, #0f172a, #1e1b4b); padding: 7px 10px;
-      font-size: 12px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center;
-    }
-    iframe#previewFrame { flex: 1; width: 100%; background: #ffffff; border: none; }
-
-    .chat-pane { flex: 1; display: flex; flex-direction: column; background: rgba(7, 11, 20, 0.92); overflow: hidden; }
-    .chat-history { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { padding: 10px 13px; border-radius: 13px; font-size: 14px; line-height: 1.45; max-width: 92%; word-wrap: break-word; }
-    .msg.user { background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; align-self: flex-end; }
-    .msg.ai { background: var(--glass); color: #f1f5f9; align-self: flex-start; border: 1px solid var(--border); }
-
-    .chat-composer { background: #0b1120; padding: 8px 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
-    .model-bar { display: flex; gap: 6px; }
-    .model-bar select {
-      padding: 8px; font-size: 12px; font-weight: 700;
-      background: #0f172a; color: #38bdf8; border: 1px solid var(--border); border-radius: 8px; width: 100%;
-    }
-    #attachmentPreview {
-      display: none; font-size: 12px; color: #34d399; font-weight: 700;
-      background: rgba(6, 78, 59, 0.5); padding: 6px 10px; border-radius: 8px;
-      border: 1px solid #10b981; justify-content: space-between; align-items: center;
-    }
-    .input-box-row { display: flex; gap: 6px; align-items: flex-end; }
-    textarea#aiPrompt {
-      flex: 1; background: #0f172a; color: #fff; border: 1.5px solid var(--border);
-      border-radius: 12px; padding: 10px 12px; font-size: 14px; min-height: 62px; max-height: 120px; resize: none; outline: none;
-    }
-    .big-icon-btn {
-      border-radius: 12px; width: 46px; height: 62px; display: flex;
-      align-items: center; justify-content: center; font-size: 20px; cursor: pointer; flex-shrink: 0; border: none;
-    }
-    .upload-btn { background: #1e293b; color: #38bdf8; border: 1.5px solid var(--border); }
-    .mic-btn { background: #1e293b; color: #f43f5e; border: 1.5px solid rgba(244, 63, 94, 0.4); }
-    .mic-btn.recording { background: #e11d48; color: #fff; animation: pulse 1s infinite; }
-    @keyframes pulse { 50% { opacity: 0.6; } }
-    .send-btn { background: linear-gradient(135deg, #10b981, #059669); color: #fff; width: 50px; }
-
-    .scroll-pad { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-    input, select { background: #0f172a; color: #f8fafc; border: 1.5px solid var(--border); padding: 11px; border-radius: 10px; width: 100%; font-size: 14px; outline: none; }
-    label { font-size: 12.5px; color: #94a3b8; font-weight: 700; display: block; margin-top: 8px; margin-bottom: 4px; }
-    textarea#codeEditor { flex: 1; font-family: monospace; font-size: 13px; line-height: 1.5; background: #020617; color: #7dd3fc; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; resize: none; }
-    .card { background: var(--glass); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; font-size: 14px; line-height: 1.5; }
-    .file-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #0f172a; border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; }
-  </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
     <div class="brand-logo">⚡</div>
-    <h1>Zen AI Studio</h1>
+    <h1>Zen AI Master</h1>
   </div>
-  <div style="display:flex; gap:5px;">
-    <button class="btn btn-purple" onclick="fixWithClaude()">🔧 Fix</button>
-    <button class="btn btn-amber" onclick="compileAndSend()">⚙️ Compile</button>
-    <button class="btn btn-blue" onclick="pushCode()">💾 Push</button>
+  <div style="display:flex; gap:4px;">
+    <button class="btn btn-red" onclick="scanCodeErrors()">🔍 Scan</button>
+    <button class="btn btn-purple" onclick="autoFixErrors()">🔧 Fix</button>
+    <button class="btn btn-green" onclick="buildAndGetUpdateLink()">🚀 APK</button>
   </div>
 </header>
 
 <div id="liveBanner">
   <div class="spinner" id="loader"></div>
-  <span id="statusText">⚡ V6 Multi-AI Ready! Sabhi Free AI APIs + Voice 🎙️ + Live Share 🌐</span>
+  <span id="statusText">⚡ V10 Master Ready! Live Studio + Copilot + Terminal + APK Force Link</span>
 </div>
 
 <div class="tabs">
   <div class="tab active" onclick="switchTab('studioTab', this)"><span class="ico">✨</span>Studio</div>
   <div class="tab" onclick="switchTab('ghTab', this)"><span class="ico">📁</span>GitHub</div>
   <div class="tab" onclick="switchTab('codeTab', this)"><span class="ico">💻</span>Code</div>
-  <div class="tab" onclick="switchTab('buildTab', this)"><span class="ico">📦</span>Build</div>
-  <div class="tab" onclick="switchTab('setTab', this)"><span class="ico">⚙️</span>All Keys</div>
+  <div class="tab" onclick="switchTab('copilotTab', this)"><span class="ico">🛡️</span>Copilot</div>
+  <div class="tab" onclick="switchTab('apkTab', this)"><span class="ico">📲</span>APK Link</div>
+  <div class="tab" onclick="switchTab('termTab', this)"><span class="ico">📟</span>Terminal</div>
+  <div class="tab" onclick="switchTab('setTab', this)"><span class="ico">⚙️</span>Keys</div>
 </div>
 
-<!-- 1. MAIN SPLIT STUDIO -->
+<!-- 1. SPLIT LIVE STUDIO (PREVIEW + VOICE/PHOTO CHAT) -->
 <div id="studioTab" class="panel active">
   <div class="split-container">
     <div class="preview-pane" id="previewPane">
       <div class="pane-header">
-        <span>👁️ <b>LIVE PREVIEW</b></span>
+        <span>👁️ <b>LIVE PREVIEW & VIDEO</b></span>
         <div style="display:flex; gap:5px;">
-          <button class="btn btn-green" style="padding:4px 8px; font-size:11px;" onclick="publishLiveShare()">🌐 Share Link</button>
-          <button class="btn btn-blue" style="padding:4px 8px; font-size:11px;" onclick="toggleFullPreview()">⛶ Full</button>
+          <button class="btn btn-green" style="padding:3px 7px; font-size:11px;" onclick="publishLiveShare()">🌐 Share</button>
+          <button class="btn btn-blue" style="padding:3px 7px; font-size:11px;" onclick="toggleFullPreview()">⛶ Full</button>
         </div>
       </div>
-      <iframe id="previewFrame" allow="autoplay; fullscreen" srcdoc="<div style='background:#030712;color:#e2e8f0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;text-align:center;padding:20px;'><div style='font-size:44px;margin-bottom:8px;'>⚡</div><h2 style='color:#38bdf8;'>Zen AI V6 Multi-AI</h2><p style='color:#94a3b8;font-size:14px;margin-top:6px;'>Gemini, Groq, Mistral, DeepSeek, ya Claude chunein—neeche bolkar 🎙️ ya likhkar live app banayein!</p></div>"></iframe>
+      <iframe id="previewFrame" allow="autoplay; fullscreen" srcdoc="<div style='background:#030712;color:#e2e8f0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;text-align:center;padding:20px;'><div style='font-size:40px;margin-bottom:8px;'>⚡</div><h2 style='color:#38bdf8;'>Zen AI V10 Master</h2><p style='color:#94a3b8;font-size:13.5px;margin-top:6px;'>Neeche 🎙️ bolkar, 📷 photo dalkar, ya likhkar app banayein—ya 📁 GitHub se code layein!</p></div>"></iframe>
     </div>
 
-        <div class="chat-pane">
+    <div class="chat-pane">
       <div class="chat-history" id="chatHistory">
-        <div class="msg ai">🚀 <b>V6 Multi-AI Ready!</b><br>Upar se apna pasandida Free AI chunein (Gemini, Groq, Mistral, DeepSeek, ya Claude) aur <b>🎙️ Mic</b> ya <b>📷 Photo</b> se live app banayein!</div>
+        <div class="msg ai">🚀 <b>All-In-One Studio Ready!</b><br>• App banayein (🎙️ Voice + 📷 Photo + Live Preview)<br>• GitHub se code layein (🔍 Scan + 🔧 Fix + 📟 Terminal + 📲 APK Link)</div>
       </div>
-
       <div class="chat-composer">
-        <div class="model-bar">
-          <select id="aiProvider">
-            <option value="gemini">⚡ Google Gemini 2.5 Flash (Free + Photo)</option>
-            <option value="groq">🚀 Groq AI — Llama 3.3 70B (Free & Super Fast)</option>
-            <option value="mistral">🌪️ Mistral Codestral (Free Coding AI)</option>
-            <option value="deepseek">🐋 DeepSeek Direct (deepseek-chat)</option>
-            <option value="or_claude">🧠 OpenRouter — Claude 3.5 Sonnet</option>
-            <option value="or_qwen">💎 OpenRouter — Qwen 2.5 Coder 32B</option>
-          </select>
-        </div>
+        <select id="aiProvider" style="padding:6px; font-size:11.5px; color:#38bdf8; font-weight:bold;">
+          <option value="gemini">⚡ Gemini 3.5 Flash Lite (Free + Photo)</option>
+          <option value="or_deepseek">🐋 OpenRouter — DeepSeek R1 (Free Coding)</option>
+          <option value="or_qwen">💎 OpenRouter — Qwen 2.5 Coder (Free)</option>
+          <option value="groq">🚀 Groq — Llama 3.3 70B (Free Super Fast)</option>
+        </select>
 
         <div id="attachmentPreview">
           <span id="attachName">📎 Attached</span>
@@ -206,10 +60,10 @@
         </div>
 
         <div class="input-box-row">
-          <input type="file" id="fileUploadInput" accept="image/*,.html,.js,.css,.py,.txt,.json" style="display:none;" onchange="handleFileUpload(event)">
+          <input type="file" id="fileUploadInput" accept="image/*,.html,.js,.css,.py,.dart,.java,.txt,.json" style="display:none;" onchange="handleFileUpload(event)">
           <button class="big-icon-btn upload-btn" title="Photo/File" onclick="document.getElementById('fileUploadInput').click()">📷</button>
-          <button class="big-icon-btn mic-btn" id="micBtn" title="Bolkar likhein" onclick="startVoiceCoding()">🎙️</button>
-          <textarea id="aiPrompt" placeholder="Bolein ya likhein: 'Ek video player app banao'..."></textarea>
+          <button class="big-icon-btn mic-btn" id="micBtn" title="Bolkar Likhein" onclick="startVoiceCoding()">🎙️</button>
+          <textarea id="aiPrompt" placeholder="Bolein 🎙️ ya likhein: App banayein ya code badlein..."></textarea>
           <button class="big-icon-btn send-btn" onclick="askAI()">➤</button>
         </div>
       </div>
@@ -217,98 +71,111 @@
   </div>
 </div>
 
-<!-- 2. GITHUB TAB -->
+<!-- 2. GITHUB MANAGER -->
 <div id="ghTab" class="panel">
   <div class="scroll-pad">
     <div class="card">
-      <h3 style="color:#10b981;">➕ Naya Project (Repo) Banayein</h3>
-      <div style="display:flex; gap:6px; margin-top:8px;">
-        <input id="newRepoName" placeholder="Naye project ka naam (e.g. my-app)">
+      <h3 style="color:#10b981; font-size:14px; margin-bottom:6px;">➕ Naya Project (Repo) Banayein</h3>
+      <div style="display:flex; gap:6px;">
+        <input id="newRepoName" placeholder="Naye project ka naam">
         <button class="btn btn-green" onclick="createNewRepo()">Create</button>
       </div>
     </div>
-
-    <button class="btn btn-blue" style="width:100%; justify-content:center; padding:12px;" onclick="loadRepos()">🔄 Load All Repositories</button>
+    <button class="btn btn-blue" style="width:100%; justify-content:center; padding:11px;" onclick="loadRepos()">🔄 Load All GitHub Repositories</button>
     <select id="repoSelect" onchange="loadFiles()"><option value="">-- Select Repository --</option></select>
-    
     <div style="display:flex; gap:6px;">
-      <input id="filePath" placeholder="File name (e.g. index.html)" value="index.html">
+      <input id="filePath" placeholder="File path (e.g. index.html, main.dart)" value="index.html">
       <button class="btn btn-dark" onclick="openFile()">Open</button>
     </div>
     <div id="fileList"></div>
   </div>
 </div>
 
-<!-- 3. CODE TAB -->
+<!-- 3. CODE EDITOR + DIRECT PUSH -->
 <div id="codeTab" class="panel">
   <div class="scroll-pad">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span style="font-size:13px; color:#38bdf8; font-weight:bold;" id="currentFileLabel">💻 Source Code</span>
+      <span style="font-size:12.5px; color:#38bdf8; font-weight:bold;" id="currentFileLabel">💻 Code Editor</span>
       <button class="btn btn-dark" onclick="document.getElementById('codeEditor').value=''; runPreview();">🗑️ Clear</button>
     </div>
-    <textarea id="codeEditor" oninput="runPreview()" placeholder="Yahan code likhein ya edit karein..."></textarea>
+    <textarea id="codeEditor" oninput="runPreview()" placeholder="Code yahan dikhega..."></textarea>
+    <div style="display:flex; gap:5px;">
+      <input id="commitMsg" placeholder="Commit message" value="Updated via Zen AI Master">
+      <button class="btn btn-blue" style="white-space:nowrap;" onclick="pushCode()">💾 Push</button>
+      <button class="btn btn-green" style="white-space:nowrap;" onclick="buildAndGetUpdateLink()">🚀 Build APK</button>
+    </div>
   </div>
 </div>
 
-<!-- 4. BUILD & SHARE TAB -->
-<div id="buildTab" class="panel">
+<!-- 4. COPILOT ERROR SCANNER -->
+<div id="copilotTab" class="panel">
   <div class="scroll-pad">
     <div class="card">
-      <h3 style="color:#fbbf24;">📋 Real-Time Compile Report</h3>
-      <div id="compileReport">Upar <b>"⚙️ Compile"</b> button dabayein.</div>
-    </div>
-
-    <div class="card">
-      <h3 style="color:#38bdf8;">🌐 Publish, Share & APK Center</h3>
-      <div id="buildOutputBox" style="color:#94a3b8; margin-bottom:10px;">Compiled app yahan aayegi...</div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-green" id="downloadWebBtn" style="display:none; padding:11px 15px;" onclick="downloadCompiledFile()">⬇️ Download App</button>
-        <button class="btn btn-blue" style="padding:11px 15px;" onclick="publishLiveShare()">🌐 Publish & Get Link</button>
-        <button class="btn btn-purple" style="padding:11px 15px;" onclick="checkCloudApkBuild()">📲 Get Cloud APK</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="color:#f87171;">🛡️ Copilot Line-by-Line Scanner</h3>
+        <button class="btn btn-purple" onclick="autoFixErrors()">✨ Auto-Fix All</button>
       </div>
-      <div id="shareLinkArea" style="margin-top:10px;"></div>
-      <div id="apkDownloadArea" style="margin-top:10px;"></div>
+      <button class="btn btn-red" style="width:100%; justify-content:center; padding:11px;" onclick="scanCodeErrors()">🔍 Scan Full Code Now</button>
+      <div id="copilotReportArea" style="margin-top:10px; color:#94a3b8;">Upar "Scan Full Code Now" dabayein—har line ka error dikhega.</div>
     </div>
   </div>
 </div>
 
-<!-- 5. ALL FREE AI KEYS TAB -->
+<!-- 5. APK BUILD & FORCE UPDATE LINK -->
+<div id="apkTab" class="panel">
+  <div class="scroll-pad">
+    <div class="card">
+      <h3 style="color:#10b981; margin-bottom:6px;">📲 APK Build & Force Update Link</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-amber" style="flex:1; justify-content:center; padding:11px;" onclick="buildAndGetUpdateLink()">🚀 Save & Build APK</button>
+        <button class="btn btn-blue" style="flex:1; justify-content:center; padding:11px;" onclick="getForceUpdateApkLink()">🔄 Get APK Link</button>
+      </div>
+      <div id="apkStatusBox" style="margin-top:11px;"></div>
+    </div>
+    <div class="card" id="shareLinkArea" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- 6. CLOUD TERMINAL -->
+<div id="termTab" class="panel">
+  <div class="scroll-pad">
+    <div style="display:flex; gap:6px;">
+      <select id="termLang" style="flex:1;">
+        <option value="python">Python 3</option>
+        <option value="javascript">JavaScript (Node)</option>
+        <option value="java">Java</option>
+        <option value="cpp">C++</option>
+      </select>
+      <button class="btn btn-green" onclick="runInTerminal()">▶️ Run Code</button>
+    </div>
+    <div class="terminal-box" id="terminalOutput">zen@master-cloud:~$ Ready!</div>
+  </div>
+</div>
+
+<!-- 7. ALL API KEYS -->
 <div id="setTab" class="panel">
   <div class="scroll-pad">
     <div class="card">
       <h3 style="color:#38bdf8;">🔑 Sabhi Free AI & GitHub Keys</h3>
-      <p style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Jis AI ki key aapke paas hai woh dalein aur Save dabayein (sab phone mein safe rahengi):</p>
-      
       <label>1. GitHub Token (ghp_...):</label>
       <input type="password" id="ghToken" placeholder="ghp_...">
-
-      <label>2. Google Gemini API Key (Free — AIzaSy...):</label>
+      <label>2. Gemini API Key (AIzaSy...):</label>
       <input type="password" id="geminiKey" placeholder="AIzaSy...">
-
-      <label>3. Groq API Key (Free Super-Fast — gsk_...):</label>
-      <input type="password" id="groqKey" placeholder="gsk_...">
-
-      <label>4. Mistral AI Key (Free Codestral):</label>
-      <input type="password" id="mistralKey" placeholder="Mistral API key...">
-
-      <label>5. DeepSeek API Key (sk-...):</label>
-      <input type="password" id="deepseekKey" placeholder="sk-...">
-
-      <label>6. OpenRouter API Key (Claude / Qwen — sk-or-...):</label>
+      <label>3. OpenRouter API Key (sk-or-...):</label>
       <input type="password" id="orKey" placeholder="sk-or-v1-...">
-
-      <button class="btn btn-green" id="saveAllKeysBtn" style="width:100%; justify-content:center; padding:14px; font-size:15px; margin-top:14px;" onclick="saveKeys()">💾 Save All Keys</button>
+      <label>4. Groq API Key (gsk_...):</label>
+      <input type="password" id="groqKey" placeholder="gsk_...">
+      <button class="btn btn-green" id="saveAllKeysBtn" style="width:100%; justify-content:center; padding:14px; margin-top:14px;" onclick="saveKeys()">💾 Save All Keys</button>
     </div>
   </div>
 </div>
 
 <script>
   const GH_API = "https://api." + "github.com";
-  let currentSha = null, lastCompiledBlob = null, lastSummary = "Updated via Zen AI Studio";
-  let attachedImageBase64 = null, attachedImageMime = null;
+  let currentSha = null, attachedImageBase64 = null, attachedImageMime = null;
 
   window.onload = () => {
-    ['ghToken', 'geminiKey', 'groqKey', 'mistralKey', 'deepseekKey', 'orKey'].forEach(id => {
+    ['ghToken', 'geminiKey', 'orKey', 'groqKey'].forEach(id => {
       document.getElementById(id).value = localStorage.getItem(id) || '';
     });
     if(localStorage.getItem('ghToken')) loadRepos();
@@ -330,45 +197,40 @@
   }
 
   function switchTab(id, el) {
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     if(el) el.classList.add('active');
+    if(id === 'apkTab') getForceUpdateApkLink();
   }
 
   function toggleFullPreview() { document.getElementById('previewPane').classList.toggle('fullscreen'); }
 
   function saveKeys() {
-    ['ghToken', 'geminiKey', 'groqKey', 'mistralKey', 'deepseekKey', 'orKey'].forEach(id => {
+    ['ghToken', 'geminiKey', 'orKey', 'groqKey'].forEach(id => {
       localStorage.setItem(id, document.getElementById(id).value.trim());
     });
     const btn = document.getElementById('saveAllKeysBtn');
     btn.classList.add('btn-saved-dim');
     btn.innerText = "✅ Saved Successfully!";
-    setStatus("✅ Saved Successfully! Sabhi Keys phone mein safe save ho gayi hain.");
-    setTimeout(() => {
-      btn.classList.remove('btn-saved-dim');
-      btn.innerText = "💾 Save All Keys";
-    }, 3000);
+    setStatus("✅ Saved Successfully!");
+    setTimeout(() => { btn.classList.remove('btn-saved-dim'); btn.innerText = "💾 Save All Keys"; }, 3000);
     if(localStorage.getItem('ghToken')) loadRepos();
   }
 
   function startVoiceCoding() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if(!SpeechRec) return setStatus("❌ Browser mein Voice support nahi hai.", false, true);
-    const rec = new SpeechRec();
-    rec.lang = 'hi-IN';
+    if(!SpeechRec) return setStatus("❌ Voice not supported", false, true);
+    const rec = new SpeechRec(); rec.lang = 'hi-IN';
     const micBtn = document.getElementById('micBtn');
     micBtn.classList.add('recording');
-    setStatus("🎙️ Sun raha hoon... Boliye kya banana hai...", true);
+    setStatus("🎙️ Sun raha hoon... Boliye...", true);
     rec.onresult = (e) => {
-      const spokenText = e.results[0][0].transcript;
-      document.getElementById('aiPrompt').value = spokenText;
+      document.getElementById('aiPrompt').value = e.results[0][0].transcript;
       micBtn.classList.remove('recording');
-      setStatus("✅ Aapne bola: " + spokenText);
       askAI();
     };
-    rec.onerror = () => { micBtn.classList.remove('recording'); setStatus("❌ Awaaz samajh nahi aayi, fir try karein.", false, true); };
+    rec.onerror = () => { micBtn.classList.remove('recording'); setStatus("❌ Awaaz nahi aayi", false, true); };
     rec.onend = () => micBtn.classList.remove('recording');
     rec.start();
   }
@@ -376,16 +238,13 @@
   function handleFileUpload(event) {
     const file = event.target.files[0];
     if(!file) return;
-    const prev = document.getElementById('attachmentPreview');
-    const nameSpan = document.getElementById('attachName');
-    prev.style.display = 'flex';
+    document.getElementById('attachmentPreview').style.display = 'flex';
     if(file.type.startsWith('image/')) {
       const reader = new FileReader();
       reader.onload = () => {
         attachedImageBase64 = reader.result.split(',')[1];
         attachedImageMime = file.type;
-        nameSpan.innerText = "📷 Photo: " + file.name;
-        setStatus("📷 Photo ready! Ab chat mein command dein.");
+        document.getElementById('attachName').innerText = "📷 Photo: " + file.name;
       };
       reader.readAsDataURL(file);
     } else {
@@ -394,8 +253,7 @@
         attachedImageBase64 = null;
         document.getElementById('codeEditor').value = reader.result;
         runPreview();
-        nameSpan.innerText = "📄 File: " + file.name;
-        setStatus("📄 File load ho gayi!");
+        document.getElementById('attachName').innerText = "📄 File: " + file.name;
       };
       reader.readAsText(file);
     }
@@ -407,173 +265,215 @@
     document.getElementById('attachmentPreview').style.display = 'none';
   }
 
-    async function askAI(customPrompt = null, forceProvider = null) {
-    const provider = forceProvider || document.getElementById('aiProvider').value;
+  async function callUnifiedAI(promptText, useImage = false) {
+    const provider = document.getElementById('aiProvider').value;
+    if(provider === 'gemini' || useImage) {
+      const key = localStorage.getItem('geminiKey');
+      if(!key) throw new Error("Gemini API Key missing! ⚙️ Keys mein dalein.");
+      const url = "https://generativelanguage." + "googleapis." + "com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + key;
+      const parts = [{ text: promptText }];
+      if(useImage && attachedImageBase64) parts.push({ inline_data: { mime_type: attachedImageMime, data: attachedImageBase64 } });
+      const res = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: parts }] })
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error?.message || "Gemini Error");
+      return data.candidates[0].content.parts[0].text;
+    } else {
+      let url = "https://openrouter." + "ai/api/v1/chat/completions";
+      let key = localStorage.getItem('orKey');
+      let model = "deepseek/deepseek-r1:free";
+      if(provider === 'or_qwen') model = "qwen/qwen-2.5-coder-32b-instruct:free";
+      if(provider === 'groq') {
+        url = "https://api." + "https://groq.com";
+        key = localStorage.getItem('groqKey');
+        model = "llama-3.3-70b-versatile";
+      }
+      if(!key) throw new Error("API Key missing! ⚙️ Keys mein dalein.");
+      const res = await fetch(url, {
+        method: 'POST', headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: model, messages: [{ role: 'user', content: promptText }] })
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error?.message || "AI Error");
+      return data.choices[0].message.content;
+    }
+  }
+
+  async function askAI() {
     const promptInput = document.getElementById('aiPrompt');
-    const prompt = customPrompt || promptInput.value.trim();
+    const prompt = promptInput.value.trim();
     const existingCode = document.getElementById('codeEditor').value;
     if(!prompt && !attachedImageBase64) return setStatus("❌ Kuch likhein, bolein ya photo dalein!", false, true);
 
-    if(!customPrompt) {
-      addChatMsg((attachedImageBase64 ? "📷 <b>[Photo]</b><br>" : "") + prompt, 'user');
-      promptInput.value = '';
-    }
+    addChatMsg((attachedImageBase64 ? "📷 <b>[Photo]</b><br>" : "") + prompt, 'user');
+    promptInput.value = '';
+    setStatus("🤖 AI live code bana raha hai...", true);
 
-    const fullInstruction = `You are an elite App Developer. Return ONLY complete, working, single-file raw HTML/CSS/JS code without markdown backticks. Make the UI ultra-modern and mobile responsive.\nRequest: ${prompt}\n\nCurrent Code:\n${existingCode}`;
-    setStatus(`🤖 ${provider.toUpperCase()} live code bana raha hai...`, true);
-
+    const fullPrompt = `Return ONLY complete, working, single-file raw HTML/CSS/JS code without markdown backticks.\nRequest: ${prompt}\n\nExisting Code:\n${existingCode}`;
     try {
-      let resultCode = "";
-      if(provider === 'gemini' || attachedImageBase64) {
-        const key = localStorage.getItem('geminiKey');
-        if(!key) throw new Error("Gemini API Key missing! ⚙️ All Keys mein dalein.");
-        const gemUrl = "https://generativelanguage." + "googleapis." + "com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
-        const parts = [{ text: fullInstruction }];
-        if(attachedImageBase64) parts.push({ inline_data: { mime_type: attachedImageMime, data: attachedImageBase64 } });
-        const res = await fetch(gemUrl + key, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: parts }] })
-        });
-        const data = await res.json();
-        if(!res.ok) throw new Error(data.error?.message || "Gemini Error");
-        resultCode = data.candidates[0].content.parts[0].text;
-      } else {
-        let apiUrl = "", apiKey = "", modelName = "";
-        if(provider === 'groq') {
-          apiUrl = "https://api." + "groq." + "com/openai/v1/chat/completions";
-          apiKey = localStorage.getItem('groqKey');
-          modelName = "llama-3.3-70b-versatile";
-        } else if(provider === 'mistral') {
-          apiUrl = "https://api." + "mistral." + "ai/v1/chat/completions";
-          apiKey = localStorage.getItem('mistralKey');
-          modelName = "codestral-latest";
-        } else if(provider === 'deepseek') {
-          apiUrl = "https://api." + "deepseek." + "com/chat/completions";
-          apiKey = localStorage.getItem('deepseekKey');
-          modelName = "deepseek-chat";
-        } else {
-          apiUrl = "https://openrouter." + "ai/api/v1/chat/completions";
-          apiKey = localStorage.getItem('orKey');
-          modelName = (provider === 'or_qwen') ? "qwen/qwen-2.5-coder-32b-instruct" : "anthropic/claude-3.5-sonnet";
-        }
-
-        if(!apiKey) throw new Error(`${provider.toUpperCase()} API Key missing! ⚙️ All Keys mein dalein.`);
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: modelName, messages: [{ role: 'user', content: fullInstruction }] })
-        });
-        const data = await res.json();
-        if(!res.ok) throw new Error(data.error?.message || "AI API Error");
-        resultCode = data.choices[0].message.content;
-      }
-
-      resultCode = resultCode.replace(/^```[a-z]*\n/i, '').replace(/\n```$/i, '');
-      document.getElementById('codeEditor').value = resultCode;
-      lastSummary = "AI: " + prompt.slice(0, 40);
+      let code = await callUnifiedAI(fullPrompt, !!attachedImageBase64);
+      code = code.replace(/^```[a-z]*\n/i, '').replace(/\n```$/i, '');
+      document.getElementById('codeEditor').value = code;
       clearAttachment();
       runPreview();
-      addChatMsg("✅ <b>Code Taiyar!</b> Upar <b>Live Preview</b> mein dekhein.", 'ai');
-      setStatus("✅ Live Preview update ho gaya!");
-    } catch (e) {
-      addChatMsg("❌ <b>Error:</b> " + e.message, 'ai');
+      addChatMsg("✅ <b>Live Preview update ho gaya!</b> Upar dekhein.", 'ai');
+      setStatus("✅ Live Preview ready!");
+    } catch(e) {
+      addChatMsg("❌ " + e.message, 'ai');
       setStatus("❌ " + e.message, false, true);
     }
   }
 
-  function fixWithClaude() {
+  function runPreview() { document.getElementById('previewFrame').srcdoc = document.getElementById('codeEditor').value; }
+
+  async function scanCodeErrors() {
     const code = document.getElementById('codeEditor').value;
-    if(!code.trim()) return setStatus("❌ Pehle code banayein ya load karein.", false, true);
-    switchTab('studioTab', document.querySelectorAll('.tab')[0]);
-    addChatMsg("🔧 <b>Claude AI</b> se bugs aur design fix ho rahe hain...", 'user');
-    askAI("Fix all bugs, layout issues, and errors in this code. Return complete working code.", 'or_claude');
+    const file = document.getElementById('filePath').value || "code";
+    if(!code.trim()) return setStatus("❌ Pehle code load karein!", false, true);
+    switchTab('copilotTab', document.querySelectorAll('.tab')[3]);
+    const area = document.getElementById('copilotReportArea');
+    area.innerHTML = "⏳ Copilot har line scan kar raha hai...";
+    setStatus("🔍 Scanning errors...", true);
+    const numbered = code.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n');
+    try {
+      const rep = await callUnifiedAI(`Analyze ${file} with line numbers and list bugs/errors in Hindi + English:\n\n${numbered.slice(0, 8000)}`);
+      area.innerHTML = `<div class="err-item">${rep.replace(/\n/g, '<br>')}</div>`;
+      setStatus("✅ Scan complete!");
+    } catch(e) { area.innerHTML = `<span style="color:#f87171;">❌ ${e.message}</span>`; }
   }
 
-  function runPreview() { document.getElementById('previewFrame').srcdoc = document.getElementById('codeEditor').value; }
+  async function autoFixErrors() {
+    const code = document.getElementById('codeEditor').value;
+    if(!code.trim()) return setStatus("❌ Code khali hai.", false, true);
+    setStatus("🔧 Copilot saare errors fix kar raha hai...", true);
+    try {
+      let fixed = await callUnifiedAI(`Fix all errors in this code. Return ONLY complete raw fixed code without markdown backticks:\n\n${code}`);
+      fixed = fixed.replace(/^```[a-z]*\n/i, '').replace(/\n```$/i, '');
+      document.getElementById('codeEditor').value = fixed;
+      runPreview();
+      setStatus("✅ Saare errors fix ho gaye! Ab Push ya Build APK karein.");
+    } catch(e) { setStatus("❌ " + e.message, false, true); }
+  }
+
+  async function pushCode() {
+    const repo = document.getElementById('repoSelect').value;
+    const path = document.getElementById('filePath').value.trim();
+    const token = localStorage.getItem('ghToken');
+    const code = document.getElementById('codeEditor').value;
+    const msg = document.getElementById('commitMsg').value.trim() || "Updated via Zen AI";
+    if(!repo || !path || !token) return setStatus("❌ GitHub tab se Repo chunein.", false, true);
+    setStatus("💾 GitHub par Push ho raha hai...", true);
+    const body = { message: msg, content: btoa(unescape(encodeURIComponent(code))) };
+    if(currentSha) body.sha = currentSha;
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, {
+      method: 'PUT', headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if(res.ok) { currentSha = data.content.sha; setStatus("✅ GitHub par Push ho gaya!"); return true; }
+    else { setStatus("❌ Error: " + data.message, false, true); return false; }
+  }
+
+  async function buildAndGetUpdateLink() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    if(!repo || !token) return setStatus("❌ Pehle GitHub tab se Repo chunein!", false, true);
+    switchTab('apkTab', document.querySelectorAll('.tab')[4]);
+    const box = document.getElementById('apkStatusBox');
+    setStatus("🚀 Save & APK Build chalu ho raha hai...", true);
+    if(document.getElementById('codeEditor').value.trim()) await pushCode();
+    const wfRes = await fetch(`${GH_API}/repos/${repo}/actions/workflows`, { headers: { 'Authorization': `token ${token}` } });
+    const wfData = await wfRes.json();
+    if(wfData.workflows?.length > 0) {
+      await fetch(`${GH_API}/repos/${repo}/actions/workflows/${wfData.workflows[0].id}/dispatches`, {
+        method: 'POST', headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main' })
+      });
+    }
+    box.innerHTML = `<div style="background:#020617; padding:11px; border-radius:10px; border:1px solid #f59e0b;">🚀 <b>APK Build Start Ho Gaya!</b> 2-3 min baad <b>"🔄 Get APK Link"</b> dabayein.</div>`;
+    setStatus("✅ APK Build started!");
+  }
+
+  async function getForceUpdateApkLink() {
+      const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    const box = document.getElementById('apkStatusBox');
+    if(!repo || !token) return;
+    setStatus("🔍 Force Update APK Link check ho raha hai...", true);
+    const [relRes, artRes] = await Promise.all([
+      fetch(`${GH_API}/repos/${repo}/releases/latest`, { headers: { 'Authorization': `token ${token}` } }),
+      fetch(`${GH_API}/repos/${repo}/actions/artifacts`, { headers: { 'Authorization': `token ${token}` } })
+    ]);
+    if(relRes.ok) {
+      const relData = await relRes.json();
+      const apkAsset = relData.assets?.find(a => a.name.endsWith('.apk'));
+      if(apkAsset) {
+        const directUrl = apkAsset.browser_download_url;
+        box.innerHTML = `<div style="background:#020617; padding:12px; border-radius:11px; border:2px solid #10b981;"><b style="color:#10b981;">✅ Force Update Direct APK Link:</b><input value="${directUrl}" readonly style="margin:7px 0; font-size:12px; color:#38bdf8;"><button class="btn btn-green" style="width:100%; justify-content:center; padding:11px;" onclick="navigator.clipboard.writeText('${directUrl}'); setStatus('✅ Link Copy ho gaya! Database mein paste karein.');">📋 Copy Link for Database</button></div>`;
+        setStatus("✅ Force Update Link ready!");
+        return;
+      }
+    }
+    const artData = await artRes.json();
+    if(artData.artifacts?.length > 0) {
+      const latest = artData.artifacts[0];
+      box.innerHTML = `<div style="background:#020617; padding:12px; border-radius:11px; border:1.5px solid #38bdf8;">✅ <b>Built APK Ready:</b> ${latest.name}<br><button class="btn btn-green" style="width:100%; justify-content:center; margin-top:8px;" onclick="downloadApkFile('${latest.archive_download_url}', '${latest.name}.zip')">⬇️ Download APK ZIP</button></div>`;
+    } else box.innerHTML = "⏳ Abhi tak koi taiyar APK nahi mila.";
+    setStatus("Ready.");
+  }
+
+  async function downloadApkFile(url, filename) {
+    const token = localStorage.getItem('ghToken');
+    const res = await fetch(url, { headers: { 'Authorization': `token ${token}` } });
+    const blob = await res.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  }
 
   async function publishLiveShare() {
     const repo = document.getElementById('repoSelect').value;
     const token = localStorage.getItem('ghToken');
-    const code = document.getElementById('codeEditor').value;
-    if(!repo || !token || !code.trim()) return setStatus("❌ Pehle GitHub tab se Repo chunein aur code banayein!", false, true);
-    setStatus("🌐 App ko internet par live publish kiya ja raha hai...", true);
+    if(!repo || !token) return setStatus("❌ GitHub tab se Repo chunein.", false, true);
     await pushCode();
     await fetch(`${GH_API}/repos/${repo}/pages`, {
-      method: 'POST',
-      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ source: { branch: 'main', path: '/' } })
     });
     const [owner, repoName] = repo.split('/');
-    const liveUrl = `https://${owner}.github.io/${repoName}/`;
-    const waLink = "https://wa." + "me/?text=" + encodeURIComponent("Dekho maine Zen AI Studio se apna naya app banaya hai: " + liveUrl);
-    switchTab('buildTab', document.querySelectorAll('.tab')[3]);
-    document.getElementById('shareLinkArea').innerHTML = `<div style="background:#020617; padding:12px; border-radius:10px; border:1.5px solid #38bdf8;"><b style="color:#38bdf8;">🌐 Live App Link:</b><br><input value="${liveUrl}" readonly style="margin:8px 0; font-size:12px; color:#10b981;"><div style="display:flex; gap:8px;"><button class="btn btn-blue" onclick="navigator.clipboard.writeText('${liveUrl}'); setStatus('✅ Link Copy ho gaya!');">📋 Copy Link</button><a href="${waLink}" target="_blank" style="text-decoration:none;"><button class="btn btn-green">📲 WhatsApp Share</button></a></div></div>`;
-    setStatus("✅ Live Link taiyar hai!");
+    const url = `https://${owner}.github.io/${repoName}/`;
+    switchTab('apkTab', document.querySelectorAll('.tab')[4]);
+    const area = document.getElementById('shareLinkArea');
+    area.style.display = 'block';
+    area.innerHTML = `<b style="color:#38bdf8;">🌐 Live Web App Link:</b><input value="${url}" readonly style="margin:6px 0;"><button class="btn btn-blue" onclick="navigator.clipboard.writeText('${url}')">📋 Copy Link</button>`;
+  }
+
+  async function runInTerminal() {
+    const code = document.getElementById('codeEditor').value;
+    const lang = document.getElementById('termLang').value;
+    if(!code.trim()) return;
+    switchTab('termTab', document.querySelectorAll('.tab')[5]);
+    const term = document.getElementById('terminalOutput');
+    term.innerHTML = `zen@master-cloud:~$ running ${lang}...\n`;
+    const versions = { python: "3.10.0", javascript: "18.15.0", java: "15.0.2", cpp: "10.2.0" };
+    const pistonUrl = "https://emkc." + "org/api/v2/piston/execute";
+    const res = await fetch(pistonUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: lang, version: versions[lang], files: [{ content: code }] })
+    });
+    const data = await res.json();
+    if(data.run) term.innerHTML += `\n${data.run.stdout || ''}\n<span style="color:#f87171;">${data.run.stderr || ''}</span>`;
   }
 
   async function createNewRepo() {
     const name = document.getElementById('newRepoName').value.trim();
     const token = localStorage.getItem('ghToken');
-    if(!name || !token) return setStatus("❌ Naya Repo name dalein.", false, true);
-    setStatus("➕ Naya GitHub Project ban raha hai...", true);
+    if(!name || !token) return;
     const res = await fetch(`${GH_API}/user/repos`, {
-      method: 'POST',
-      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: name, private: false, auto_init: true })
     });
-    if(res.ok) { document.getElementById('newRepoName').value = ''; setStatus(`✅ Naya Project '${name}' ban gaya!`); await loadRepos(); }
-    else { const err = await res.json(); setStatus("❌ Error: " + err.message, false, true); }
-  }
-
-  async function deleteFile(path, sha) {
-    const repo = document.getElementById('repoSelect').value;
-    const token = localStorage.getItem('ghToken');
-    if(!confirm(`Kya aap sach mein '${path}' delete karna chahte hain?`)) return;
-    setStatus(`🗑️ ${path} delete ho rahi hai...`, true);
-    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, {
-      method: 'DELETE',
-      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: "Deleted via Zen AI Studio", sha: sha })
-    });
-    if(res.ok) { setStatus(`✅ ${path} delete ho gayi!`); loadFiles(); }
-    else setStatus("❌ Delete fail ho gaya.", false, true);
-  }
-
-  async function compileAndSend() {
-    const code = document.getElementById('codeEditor').value;
-    const fileName = document.getElementById('filePath').value || "zen-app.html";
-    if(!code.trim()) return setStatus("❌ Code khali hai.", false, true);
-    setStatus("⚙️ Compiling...", true);
-    switchTab('buildTab', document.querySelectorAll('.tab')[3]);
-    const lines = code.split('\n').length;
-    const sizeKB = (new Blob([code]).size / 1024).toFixed(2);
-    let aiSummary = "Code compiled and verified.";
-    const gKey = localStorage.getItem('geminiKey');
-    const gemUrl = "https://generativelanguage." + "googleapis." + "com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
-    if(gKey) {
-      try {
-        const res = await fetch(gemUrl + gKey, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: `In 3 short Hindi bullet points, summarize this app:\n\n${code.slice(0, 4000)}` }] }] })
-        });
-        const d = await res.json();
-        aiSummary = d.candidates[0].content.parts[0].text.replace(/\n/g, '<br>');
-      } catch(e) {}
-    }
-    document.getElementById('compileReport').innerHTML = `<b>📦 File:</b> ${fileName} (${lines} lines • ${sizeKB} KB)<br><br><b>🤖 AI Summary:</b><br>${aiSummary}`;
-    lastCompiledBlob = new Blob([code], { type: 'text/html' });
-    document.getElementById('buildOutputBox').innerHTML = `✅ <b>${fileName}</b> compiled & ready!`;
-    document.getElementById('downloadWebBtn').style.display = 'inline-flex';
-    if(localStorage.getItem('ghToken') && document.getElementById('repoSelect').value) await pushCode();
-    setStatus("✅ Compile poora!");
-  }
-
-  function downloadCompiledFile() {
-    if(!lastCompiledBlob) return;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(lastCompiledBlob);
-    a.download = document.getElementById('filePath').value || 'zen-app.html';
-    a.click();
+    if(res.ok) { document.getElementById('newRepoName').value = ''; loadRepos(); }
   }
 
   async function loadRepos() {
@@ -583,7 +483,7 @@
     if(!res.ok) return;
     const repos = await res.json();
     const sel = document.getElementById('repoSelect');
-      sel.innerHTML = '<option value="">-- Select Repository --</option>';
+    sel.innerHTML = '<option value="">-- Select Repository --</option>';
     repos.forEach(r => sel.innerHTML += `<option value="${r.full_name}">${r.full_name}</option>`);
     setStatus(`✅ ${repos.length} GitHub Repos connected!`);
   }
@@ -598,9 +498,20 @@
     listDiv.innerHTML = '<b>Files:</b>';
     files.forEach(f => {
       if(f.type === 'file') {
-        listDiv.innerHTML += `<div class="file-row"><span style="cursor:pointer; color:#38bdf8; font-weight:bold; flex:1;" onclick="selectAndOpen('${f.path}')">📄 ${f.path}</span><button class="btn btn-red" style="padding:4px 8px;" onclick="deleteFile('${f.path}', '${f.sha}')">🗑️</button></div>`;
+        listDiv.innerHTML += `<div class="file-row"><span style="cursor:pointer; color:#38bdf8; font-weight:bold; flex:1;" onclick="selectAndOpen('${f.path}')">📄 ${f.path}</span><button class="btn btn-red" style="padding:3px 7px;" onclick="deleteFile('${f.path}', '${f.sha}')">🗑️</button></div>`;
       }
     });
+  }
+
+  async function deleteFile(path, sha) {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    if(!confirm(`Delete ${path}?`)) return;
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, {
+      method: 'DELETE', headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: "Deleted", sha: sha })
+    });
+    if(res.ok) loadFiles();
   }
 
   function selectAndOpen(path) { document.getElementById('filePath').value = path; openFile(); }
@@ -610,57 +521,15 @@
     const path = document.getElementById('filePath').value.trim();
     const token = localStorage.getItem('ghToken');
     if(!repo || !path) return;
-    setStatus(`${path} khul rahi hai...`, true);
     const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, { headers: { 'Authorization': `token ${token}` } });
     if(!res.ok) { currentSha = null; return setStatus("⚠️ Nayi file banegi."); }
     const data = await res.json();
     currentSha = data.sha;
     document.getElementById('codeEditor').value = decodeURIComponent(escape(atob(data.content)));
-    document.getElementById('currentFileLabel').innerText = `💻 Editing: ${repo}/${path}`;
+    document.getElementById('currentFileLabel').innerText = `💻 ${repo}/${path}`;
     runPreview();
-    switchTab('studioTab', document.querySelectorAll('.tab')[0]);
-    addChatMsg(`📂 <b>${path}</b> load ho gayi hai!`, 'ai');
+    switchTab('codeTab', document.querySelectorAll('.tab')[2]);
     setStatus(`✅ ${path} load ho gayi!`);
-  }
-
-  async function pushCode() {
-    const repo = document.getElementById('repoSelect').value;
-    const path = document.getElementById('filePath').value.trim();
-    const token = localStorage.getItem('ghToken');
-    const code = document.getElementById('codeEditor').value;
-    if(!repo || !path || !token) return setStatus("❌ GitHub tab mein Repo chunein.", false, true);
-    setStatus("GitHub par Push ho raha hai...", true);
-    const body = { message: lastSummary, content: btoa(unescape(encodeURIComponent(code))) };
-    if(currentSha) body.sha = currentSha;
-    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, {
-      method: 'PUT', headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json();
-    if(res.ok) { currentSha = data.content.sha; setStatus("✅ GitHub par Push ho gaya!"); }
-    else setStatus("❌ Error: " + data.message, false, true);
-  }
-
-  async function checkCloudApkBuild() {
-    const repo = document.getElementById('repoSelect').value;
-    const token = localStorage.getItem('ghToken');
-    const area = document.getElementById('apkDownloadArea');
-    if(!repo || !token) return setStatus("❌ Pehle GitHub tab se Repo chunein.", false, true);
-    area.innerHTML = "⏳ Cloud APK check ho raha hai...";
-    const res = await fetch(`${GH_API}/repos/${repo}/actions/artifacts`, { headers: { 'Authorization': `token ${token}` } });
-    const data = await res.json();
-    if(data.artifacts && data.artifacts.length > 0) {
-      const latest = data.artifacts[0];
-      area.innerHTML = `<div style="background:#020617; padding:10px; border-radius:10px; border:1px solid #10b981;">✅ <b>Build Ready:</b> ${latest.name}<br><button class="btn btn-green" style="margin-top:6px;" onclick="downloadArtifact('${latest.archive_download_url}', '${latest.name}.zip')">⬇️ Download APK ZIP</button></div>`;
-    } else area.innerHTML = "⚠️ Koi Cloud APK build nahi mila.";
-  }
-
-  async function downloadArtifact(url, filename) {
-    const token = localStorage.getItem('ghToken');
-    const res = await fetch(url, { headers: { 'Authorization': `token ${token}` } });
-    const blob = await res.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
   }
 </script>
 </body>
