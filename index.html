@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>⚡ Zen AI Studio — V10 Master</title>
+  <style>
+    :root {
+      --bg-dark: #030712;
+      --glass: rgba(15, 23, 42, 0.92);
+      --border: rgba(56, 189, 248, 0.3);
+      --neon-blue: #38bdf8;
+      --neon-purple: #a855f7;
+      --neon-green: #10b981;
+      --neon-amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #1e1b4b, #030712 55%, #090d16);
+      color: #f8fafc; display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+    }
+    header {
+      background: rgba(9, 13, 22, 0.95); padding: 9px 11px; display: flex;
+      justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 6px; }
+    .brand-logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .brand h1 { font-size: 15px; font-weight: 900; color: #38bdf8; }
+    .btn {
+      border: none; padding: 7px 9px; border-radius: 8px; font-size: 11.5px;
+      font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; }
+    .btn-amber { background: linear-gradient(135deg, #fbbf24, #d97706); color: #000; }
+    .btn-blue { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+    .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid var(--border); }
+    .btn-saved-dim { opacity: 0.55 !important; background: #065f46 !important; color: #6ee7b7 !important; pointer-events: none; }
+
+    #liveBanner {
+      background: rgba(15, 23, 42, 0.95); color: #38bdf8; padding: 6px 12px;
+      font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .spinner {
+      width: 14px; height: 14px; border: 2.5px solid #38bdf8;
+      border-top-color: transparent; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: none; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tabs {
+      display: flex; background: rgba(9, 13, 22, 0.95);
+      border-bottom: 1px solid var(--border); overflow-x: auto; padding: 3px; gap: 2px;
+    }
+    .tab {
+      flex: 1; text-align: center; padding: 7px 2px; font-size: 10.5px;
+      color: #94a3b8; cursor: pointer; border-radius: 8px; white-space: nowrap;
+      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .tab span.ico { font-size: 15px; }
+    .tab.active { background: rgba(56, 189, 248, 0.22); color: #fff; border: 1px solid rgba(56, 189, 248, 0.5); }
+
+    .panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .panel.active { display: flex; }
+
+    .split-container { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+    @media (min-width: 768px) { .split-container { flex-direction: row; } }
+    .preview-pane {
+      flex: 1.15; display: flex; flex-direction: column;
+      border-bottom: 2px solid var(--border); background: #020617; min-height: 42%;
+    }
+    .preview-pane.fullscreen { position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; z-index: 9999; }
+    .pane-header {
+      background: linear-gradient(90deg, #0f172a, #1e1b4b); padding: 6px 10px;
+      font-size: 11.5px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center;
+    }
+    iframe#previewFrame { flex: 1; width: 100%; background: #ffffff; border: none; }
+
+    .chat-pane { flex: 1; display: flex; flex-direction: column; background: rgba(7, 11, 20, 0.94); overflow: hidden; }
+    .chat-history { flex: 1; overflow-y: auto; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+    .msg { padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; max-width: 92%; word-wrap: break-word; }
+    .msg.user { background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; align-self: flex-end; }
+    .msg.ai { background: var(--glass); color: #f1f5f9; align-self: flex-start; border: 1px solid var(--border); }
+
+    .chat-composer { background: #0b1120; padding: 7px 9px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; }
+    #attachmentPreview {
+      display: none; font-size: 12px; color: #34d399; font-weight: 700;
+      background: rgba(6, 78, 59, 0.5); padding: 5px 9px; border-radius: 7px;
+      border: 1px solid #10b981; justify-content: space-between; align-items: center;
+    }
+    .input-box-row { display: flex; gap: 5px; align-items: flex-end; }
+    textarea#aiPrompt {
+      flex: 1; background: #0f172a; color: #fff; border: 1.5px solid var(--border);
+      border-radius: 11px; padding: 9px 11px; font-size: 14px; min-height: 58px; max-height: 110px; resize: none; outline: none;
+    }
+    .big-icon-btn {
+      border-radius: 11px; width: 44px; height: 58px; display: flex;
+      align-items: center; justify-content: center; font-size: 19px; cursor: pointer; flex-shrink: 0; border: none;
+    }
+    .upload-btn { background: #1e293b; color: #38bdf8; border: 1px solid var(--border); }
+    .mic-btn { background: #1e293b; color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .mic-btn.recording { background: #e11d48; color: #fff; }
+    .send-btn { background: linear-gradient(135deg, #10b981, #059669); color: #fff; width: 48px; }
+
+    .scroll-pad { padding: 11px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+    input, select, textarea.cfg-area {
+      background: #0f172a; color: #f8fafc; border: 1.5px solid var(--border);
+      padding: 10px; border-radius: 10px; width: 100%; font-size: 13.5px; outline: none;
+    }
+    textarea.cfg-area { font-family: monospace; font-size: 12px; min-height: 85px; resize: vertical; }
+    label { font-size: 12px; color: #94a3b8; font-weight: 700; display: block; margin-top: 8px; margin-bottom: 3px; }
+
+    .editor-wrapper {
+      flex: 1; display: flex; min-height: 260px; background: #020617;
+      border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden;
+    }
+    .line-numbers {
+      width: 48px; padding: 10px 6px; background: #070d1d; color: #64748b;
+      font-family: monospace; font-size: 13px; line-height: 1.5; text-align: right;
+      user-select: none; border-right: 1px solid rgba(56, 189, 248, 0.2);
+      overflow: hidden; white-space: pre; flex-shrink: 0;
+    }
+    textarea#codeEditor {
+      flex: 1; font-family: monospace; font-size: 13px; line-height: 1.5;
+      background: #020617; color: #7dd3fc; border: none;
+      padding: 10px; resize: none; outline: none; white-space: pre; overflow: auto;
+    }
+
+    .card { background: var(--glass); border: 1.5px solid var(--border); border-radius: 13px; padding: 12px; font-size: 13px; line-height: 1.5; }
+    .file-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; background: #0f172a; border: 1px solid var(--border); border-radius: 9px; margin-top: 5px; gap: 6px; }
+    .terminal-box {
+      background: #000; color: #22c55e; font-family: monospace; font-size: 12.5px;
+      padding: 11px; border-radius: 10px; border: 1.5px solid #334155;
+      flex: 1; overflow-y: auto; white-space: pre-wrap; min-height: 200px;
+    }
+    .err-item { background: rgba(127, 29, 29, 0.35); border-left: 4px solid #ef4444; padding: 10px; border-radius: 8px; margin-top: 8px; }
+
+    .progress-wrap {
+      width: 100%; height: 12px; background: #0f172a; border-radius: 999px;
+      overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.35); margin: 8px 0;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; transition: width 0.4s ease;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #10b981);
+    }
+    .step-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-size: 12px; }
+    .step-row {
+      padding: 6px 9px; border-radius: 7px; background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.2); display: flex; justify-content: space-between;
+    }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0f172a; border: 1px solid var(--border); padding: 9px 11px;
+      border-radius: 10px; margin-top: 8px; font-size: 12.5px; font-weight: 700; gap: 8px;
+    }
+    .toggle-row input[type="checkbox"] { width: auto; transform: scale(1.25); accent-color: #10b981; }
+    .section-tag {
+      display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 800;
+      color: #38bdf8; border-bottom: 1px solid rgba(56,189,248,0.25); padding-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">⚡</div>
+    <h1>Zen AI Master</h1>
+  </div>
+  <div style="display:flex; gap:4px;">
+    <button class="btn btn-red" onclick="scanCodeErrors()">🔍 Scan</button>
+    <button class="btn btn-purple" onclick="autoFixErrors()">🔧 Fix</button>
+    <button class="btn btn-green" onclick="startRealApkBuild()">▶️ Start Build</button>
+  </div>
+</header>
+
+<div id="liveBanner">
+  <div class="spinner" id="loader"></div>
+  <span id="statusText">⚡ V10 Master Ready! Add Repository + Free AI + Firebase + Agora + AdMob</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('studioTab', this)"><span class="ico">✨</span>Studio</div>
+  <div class="tab" onclick="switchTab('ghTab', this)"><span class="ico">📁</span>GitHub</div>
+  <div class="tab" onclick="switchTab('codeTab', this)"><span class="ico">💻</span>Code</div>
+  <div class="tab" onclick="switchTab('copilotTab', this)"><span class="ico">🛡️</span>Copilot</div>
+  <div class="tab" onclick="switchTab('apkTab', this)"><span class="ico">📲</span>APK Link</div>
+  <div class="tab" onclick="switchTab('termTab', this)"><span class="ico">📟</span>Terminal</div>
+  <div class="tab" onclick="switchTab('setTab', this)"><span class="ico">⚙️</span>Keys</div>
+</div>
+
+<!-- 1. SPLIT LIVE STUDIO -->
+<div id="studioTab" class="panel active">
+  <div class="split-container">
+    <div class="preview-pane" id="previewPane">
+      <div class="pane-header">
+        <span>👁️ <b>LIVE PREVIEW & VIDEO</b></span>
+        <div style="display:flex; gap:5px;">
+          <button class="btn btn-green" style="padding:3px 7px; font-size:11px;" onclick="publishLiveShare()">🌐 Share</button>
+          <button class="btn btn-blue" style="padding:3px 7px; font-size:11px;" onclick="toggleFullPreview()">⛶ Full</button>
+        </div>
+      </div>
+      <iframe id="previewFrame" allow="autoplay; fullscreen" srcdoc="<div style='background:#030712;color:#e2e8f0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;text-align:center;padding:20px;'><div style='font-size:40px;margin-bottom:8px;'>⚡</div><h2 style='color:#38bdf8;'>Zen AI V10 Master</h2><p style='color:#94a3b8;font-size:13.5px;margin-top:6px;'>Neeche 🎙️ bolkar, 📷 photo dalkar, ya likhkar app banayein—ya 📁 GitHub se code layein!</p></div>"></iframe>
+    </div>
+
+    <div class="chat-pane">
+      <div class="chat-history" id="chatHistory">
+        <div class="msg ai">🚀 <b>All-In-One Studio Ready!</b><br>• Free AI: Gemini & OpenRouter<br>• <b>📁 GitHub</b> में <b>Add Repository</b> से अपना कोई भी नाम डालकर सेव करें — वह हर बार सेव रहेगा और वहीं से सब उठेगा।</div>
+      </div>
+      <div class="chat-composer">
+        <select id="aiProvider" style="padding:6px; font-size:11.5px; color:#38bdf8; font-weight:bold;">
+          <option value="gemini">⚡ Gemini Flash Lite (Free + Photo)</option>
+          <option value="or_deepseek">🐋 OpenRouter — DeepSeek R1 (Free Coding)</option>
+          <option value="or_qwen">💎 OpenRouter — Qwen 2.5 Coder (Free)</option>
+        </select>
+
+        <div id="attachmentPreview">
+          <span id="attachName">📎 Attached</span>
+          <span style="cursor:pointer; color:#f87171;" onclick="clearAttachment()">✖ Remove</span>
+        </div>
+
+        <div class="input-box-row">
+          <input type="file" id="fileUploadInput" accept="image/*,.html,.js,.css,.py,.dart,.java,.txt,.json" style="display:none;" onchange="handleFileUpload(event)">
+          <button class="big-icon-btn upload-btn" title="Photo/File" onclick="document.getElementById('fileUploadInput').click()">📷</button>
+          <button class="big-icon-btn mic-btn" id="micBtn" title="Bolkar Likhein" onclick="startVoiceCoding()">🎙️</button>
+          <textarea id="aiPrompt" placeholder="Bolein 🎙️ ya likhein: App banayein ya code badlein..."></textarea>
+          <button class="big-icon-btn send-btn" onclick="askAI()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. GITHUB MANAGER + ADD REPOSITORY (CUSTOM NAME SAVE) -->
+<div id="ghTab" class="panel">
+  <div class="scroll-pad">
+    <div class="card">
+      <h3 style="color:#38bdf8; font-size:14px; margin-bottom:6px;">📌 Add Repository (Apna Koi Bhi Naam Dal kar Save Karein)</h3>
+      <div style="display:flex; gap:6px;">
+        <input id="customRepoInput" placeholder="e.g. my-app-repo ya username/my-app-repo">
+        <button class="btn btn-blue" onclick="addCustomRepository()">Save Repo</button>
+      </div>
+      <div id="savedCustomReposList" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="color:#10b981; font-size:14px; margin-bottom:6px;">➕ Nayi GitHub Repository Banayein</h3>
+      <div style="display:flex; gap:6px;">
+        <input id="newRepoName" placeholder="Naye project ka naam (e.g. zentro-apk)">
+        <button class="btn btn-green" onclick="createNewRepo()">Create</button>
+      </div>
+    </div>
+
+    <button class="btn btn-blue" style="width:100%; justify-content:center; padding:11px;" onclick="loadRepos()">🔄 Load All GitHub Repositories</button>
+    <select id="repoSelect" onchange="loadFiles()"><option value="">-- Select Repository --</option></select>
+    <div style="display:flex; gap:6px;">
+      <input id="filePath" placeholder="File path (e.g. index.html, main.dart)" value="index.html">
+      <button class="btn btn-dark" onclick="openFile()">Open</button>
+    </div>
+    <div id="fileList"></div>
+  </div>
+</div>
+
+<!-- 3. CODE EDITOR WITH LINE NUMBERS -->
+<div id="codeTab" class="panel">
+  <div class="scroll-pad">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:12.5px; color:#38bdf8; font-weight:bold;" id="currentFileLabel">💻 Code Editor (Lines: 1)</span>
+      <button class="btn btn-dark" onclick="clearEditor()">🗑️ Clear</button>
+    </div>
+
+    <div class="editor-wrapper">
+      <div class="line-numbers" id="lineNumbers">1</div>
+      <textarea id="codeEditor" oninput="onCodeInput()" onscroll="syncLineScroll()" placeholder="Code yahan likhein ya paste karein (1, 2, 3... line numbers apne aap aayenge)..."></textarea>
+    </div>
+
+    <div style="display:flex; gap:5px;">
+      <input id="commitMsg" placeholder="Commit message" value="Full app + Firebase/Agora/AdMob bundle via Zen AI">
+      <button class="btn btn-blue" style="white-space:nowrap;" onclick="pushFullAppBundleToRepo()">📦 Push Full App</button>
+      <button class="btn btn-green" style="white-space:nowrap;" onclick="startRealApkBuild()">▶️ Start Build</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. COPILOT FULL-CODE ERROR SCANNER -->
+<div id="copilotTab" class="panel">
+  <div class="scroll-pad">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="color:#f87171;">🛡️ Copilot Full Code Scanner</h3>
+        <button class="btn btn-purple" onclick="autoFixErrors()">✨ Auto-Fix All</button>
+      </div>
+      <button class="btn btn-red" style="width:100%; justify-content:center; padding:11px;" onclick="scanCodeErrors()">🔍 Scan Entire Code (No Limit)</button>
+      <div id="copilotReportArea" style="margin-top:10px; color:#94a3b8;">Upar "Scan Entire Code" dabayein—poora code line number (1, 2, 3...) ke saath scan hoga aur har error dikhega.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. REAL BUILD APK + FULL REPO PUSH + FIREBASE/AGORA/ADMOB + LIVE PROGRESS -->
+<div id="apkTab" class="panel">
+  <div class="scroll-pad">
+    <div class="card">
+      <h3 style="color:#10b981; margin-bottom:6px;">📲 Full App Push + Secrets & SDK Build</h3>
+      <label>App Name (YAML / Build config ke liye):</label>
+      <input id="appBundleName" value="ZenApp" placeholder="App ka naam">
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+        <button class="btn btn-green" style="flex:1; justify-content:center; padding:11px;" onclick="startRealApkBuild()">▶️ Start Build</button>
+        <button class="btn btn-blue" style="flex:1; justify-content:center; padding:11px;" onclick="getForceUpdateApkLink()">🔄 Get APK Link</button>
+        <button class="btn btn-dark" style="flex:1; justify-content:center; padding:11px;" onclick="checkRepoSecretsStatus()">🔐 Secrets Check</button>
+      </div>
+
+      <label class="toggle-row">
+        <span>📦 Start Build par poora App + Firebase/Agora/AdMob + YAML GitHub repo mein bhejein</span>
+        <input type="checkbox" id="pushFullBundleToggle" checked>
+      </label>
+
+      <label class="toggle-row">
+        <span>🤖 Build Fail hone par AI (Gemini / OpenRouter) khud Fix karke Rebuild kare</span>
+        <input type="checkbox" id="autoFixOnFailToggle" checked>
+      </label>
+
+      <div id="buildProgressPanel" style="margin-top:10px; background:#020617; border:1px solid var(--border); border-radius:10px; padding:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+          <span id="buildStageText" style="color:#38bdf8;">Idle — Repo chunein aur Start Build dabayein</span>
+          <span id="buildPercentText" style="color:#10b981;">0%</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="buildProgressBar"></div>
+        </div>
+        <div class="step-list" id="buildStepsList"></div>
+      </div>
+
+      <button class="btn btn-red" style="width:100%; justify-content:center; padding:10px; margin-top:8px;" onclick="diagnoseBuildFailure(false)">🩺 Why Build Failed? (AI Check)</button>
+      <div id="apkStatusBox" style="margin-top:10px;"></div>
+    </div>
+    <div class="card" id="shareLinkArea" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- 6. GITHUB RUNNER TERMINAL -->
+<div id="termTab" class="panel">
+  <div class="scroll-pad">
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="btn btn-green" onclick="startRealApkBuild()">▶️ Run GitHub Build</button>
+      <button class="btn btn-blue" onclick="refreshGitHubRunnerTerminal()">🔄 Sync Runner Logs</button>
+      <button class="btn btn-purple" onclick="autoFixAndRebuildFromFailure()">🔧 AI Fix & Rebuild</button>
+    </div>
+    <div class="terminal-box" id="terminalOutput">github-runner@cloud:~$ Ready! Phone storage/SDK load nahi hoga.
+"Run GitHub Build" ya "Sync Runner Logs" dabayein — GitHub Actions runner ka live status aur logs yahan aayenge.</div>
+  </div>
+</div>
+
+<!-- 7. FREE AI KEYS + FIREBASE + AGORA + ADMOB -->
+<div id="setTab" class="panel">
+  <div class="scroll-pad">
+    <div class="card">
+      <h3 style="color:#38bdf8;">🔑 GitHub + Free AI + Firebase + Agora + AdMob</h3>
+
+      <span class="section-tag">1. GitHub & Free AI</span>
+      <label>GitHub Token (ghp_...):</label>
+      <input type="password" id="ghToken" placeholder="ghp_...">
+      <label>Gemini API Key (Free - AIzaSy...):</label>
+      <input type="password" id="geminiKey" placeholder="AIzaSy...">
+      <label>OpenRouter API Key (Free - sk-or-...):</label>
+      <input type="password" id="orKey" placeholder="sk-or-v1-...">
+
+      <span class="section-tag">2. Firebase Config (APK Build mein auto-inject)</span>
+      <label>Firebase google-services.json या Config JSON:</label>
+      <textarea class="cfg-area" id="firebaseJson" placeholder='{"project_info":{"project_number":"...","project_id":"..."}}'></textarea>
+
+      <span class="section-tag">3. Agora (Voice / Video Call)</span>
+      <label>Agora App ID:</label>
+      <input id="agoraAppId" placeholder="Agora App ID yahan dalein">
+
+      <span class="section-tag">4. Google AdMob (Ads)</span>
+      <label>AdMob App ID:</label>
+      <input id="admobAppId" placeholder="ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY">
+      <label>AdMob Banner Ad Unit ID:</label>
+      <input id="admobBannerId" placeholder="ca-app-pub-XXXXXXXXXXXXXXXX/BBBBBBBBBB">
+      <label>AdMob Interstitial Ad Unit ID:</label>
+      <input id="admobInterstitialId" placeholder="ca-app-pub-XXXXXXXXXXXXXXXX/IIIIIIIIII">
+
+      <button class="btn btn-green" id="saveAllKeysBtn" style="width:100%; justify-content:center; padding:14px; margin-top:14px;" onclick="saveKeys()">💾 Save All Keys & SDKs</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const GH_API = "https://api." + "github.com";
+  let currentSha = null, attachedImageBase64 = null, attachedImageMime = null;
+  let buildPollTimer = null;
+  let autoRetryCount = 0;
+  let ghUserLogin = "";
+  const MAX_AUTO_RETRIES = 2;
+
+  const STORAGE_FIELDS = [
+    'ghToken', 'geminiKey', 'orKey',
+    'firebaseJson', 'agoraAppId', 'admobAppId', 'admobBannerId', 'admobInterstitialId'
+  ];
+
+  window.onload = () => {
+    STORAGE_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = localStorage.getItem(id) || '';
+    });
+    updateLineNumbers();
+    renderSavedCustomRepos();
+    syncRepoDropdownWithSavedCustom();
+    if (localStorage.getItem('ghToken')) loadRepos();
+  };
+
+  function getSavedCustomReposList() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('customAddedRepos') || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function setSavedCustomReposList(list) {
+    localStorage.setItem('customAddedRepos', JSON.stringify(list));
+  }
+
+  function renderSavedCustomRepos() {
+    const list = getSavedCustomReposList();
+    const box = document.getElementById('savedCustomReposList');
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = `<small style="color:#94a3b8;">Abhi koi custom repository name save nahi hai.</small>`;
+      return;
+    }
+    box.innerHTML = list.map(repoName => `
+      <div class="file-row">
+        <span style="cursor:pointer; color:#38bdf8; font-weight:bold; flex:1;" onclick="selectSavedCustomRepo('${repoName.replace(/'/g, "\\'")}')">📌 ${repoName}</span>
+        <button class="btn btn-blue" style="padding:3px 7px;" onclick="selectSavedCustomRepo('${repoName.replace(/'/g, "\\'")}')">Use</button>
+        <button class="btn btn-red" style="padding:3px 7px;" onclick="removeCustomRepository('${repoName.replace(/'/g, "\\'")}')">✖</button>
+      </div>
+    `).join('');
+  }
+
+  function syncRepoDropdownWithSavedCustom(selectedRepo = "") {
+    const sel = document.getElementById('repoSelect');
+    if (!sel) return;
+    const prev = selectedRepo || sel.value;
+    const customList = getSavedCustomReposList();
+    const existingValues = new Set(Array.from(sel.options).map(o => o.value).filter(Boolean));
+
+    customList.forEach(name => {
+      if (!existingValues.has(name)) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = `📌 ${name} (Saved)`;
+        sel.appendChild(opt);
+      }
+    });
+
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+      sel.value = prev;
+    }
+  }
+
+  async function addCustomRepository() {
+    const input = document.getElementById('customRepoInput');
+    let rawName = (input.value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    if (!rawName) return setStatus("❌ Pehle repository ka naam likhein!", false, true);
+
+    if (!rawName.includes('/')) {
+      const token = localStorage.getItem('ghToken');
+      if (!ghUserLogin && token) {
+        try {
+          const uRes = await fetch(`${GH_API}/user`, { headers: { 'Authorization': `token ${token}` } });
+          if (uRes.ok) {
+            const uData = await uRes.json();
+            ghUserLogin = uData.login || "";
+          }
+        } catch (_) {}
+      }
+      if (ghUserLogin) {
+        rawName = `${ghUserLogin}/${rawName}`;
+      }
+    }
+
+    const list = getSavedCustomReposList();
+    if (!list.includes(rawName)) {
+      list.unshift(rawName);
+      setSavedCustomReposList(list);
+    }
+
+    input.value = '';
+    renderSavedCustomRepos();
+    syncRepoDropdownWithSavedCustom(rawName);
+    await loadFiles();
+    setStatus(`✅ Repository "${rawName}" save aur select ho gayi!`);
+  }
+
+  function removeCustomRepository(repoName) {
+    const updated = getSavedCustomReposList().filter(r => r !== repoName);
+    setSavedCustomReposList(updated);
+    renderSavedCustomRepos();
+    setStatus(`🗑️ "${repoName}" saved list se hata di gayi.`);
+  }
+
+  async function selectSavedCustomRepo(repoName) {
+    syncRepoDropdownWithSavedCustom(repoName);
+    document.getElementById('repoSelect').value = repoName;
+    await loadFiles();
+    setStatus(`📌 Selected: ${repoName}`);
+  }
+
+  function updateLineNumbers() {
+    const editor = document.getElementById('codeEditor');
+    const linesEl = document.getElementById('lineNumbers');
+    const totalLines = Math.max(1, editor.value.split('\n').length);
+    let nums = '';
+    for (let i = 1; i <= totalLines; i++) {
+      nums += i + (i < totalLines ? '\n' : '');
+    }
+    linesEl.textContent = nums;
+
+    const repo = document.getElementById('repoSelect').value;
+    const path = document.getElementById('filePath').value.trim() || 'code';
+    document.getElementById('currentFileLabel').innerText =
+      (repo ? `💻 ${repo}/${path}` : `💻 ${path}`) + ` (Lines: ${totalLines})`;
+  }
+
+  function syncLineScroll() {
+    const editor = document.getElementById('codeEditor');
+    const linesEl = document.getElementById('lineNumbers');
+    linesEl.scrollTop = editor.scrollTop;
+  }
+
+  function onCodeInput() {
+    updateLineNumbers();
+    runPreview();
+  }
+
+  function clearEditor() {
+    document.getElementById('codeEditor').value = '';
+    updateLineNumbers();
+    runPreview();
+  }
+
+  function setStatus(msg, loading = false, isError = false) {
+    document.getElementById('statusText').innerText = msg;
+    document.getElementById('loader').style.display = loading ? 'block' : 'none';
+    document.getElementById('liveBanner').style.color = isError ? '#f87171' : '#38bdf8';
+  }
+
+  function appendTerminal(line) {
+    const term = document.getElementById('terminalOutput');
+    term.textContent += (term.textContent ? '\n' : '') + line;
+    term.scrollTop = term.scrollHeight;
+  }
+
+  function setBuildProgressUI(percent, stageText, steps = []) {
+    const clamped = Math.max(0, Math.min(100, percent));
+    document.getElementById('buildProgressBar').style.width = clamped + '%';
+    document.getElementById('buildPercentText').innerText = clamped + '%';
+    document.getElementById('buildStageText').innerText = stageText;
+
+    const listEl = document.getElementById('buildStepsList');
+    if (steps.length) {
+      listEl.innerHTML = steps.map(st => {
+        const icon = st.status === 'completed' && st.conclusion === 'success' ? '✅'
+          : st.status === 'completed' && st.conclusion === 'failure' ? '❌'
+          : st.status === 'in_progress' ? '⏳' : '⬜';
+        const label = st.conclusion && st.conclusion !== 'null' ? st.conclusion : st.status;
+        return `<div class="step-row"><span>${icon} ${st.name}</span><span style="color:#94a3b8;">${label}</span></div>`;
+      }).join('');
+    }
+  }
+
+  function addChatMsg(text, sender) {
+    const box = document.getElementById('chatHistory');
+    const div = document.createElement('div');
+    div.className = 'msg ' + sender;
+    div.innerHTML = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function switchTab(id, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (el) el.classList.add('active');
+    if (id === 'codeTab') updateLineNumbers();
+    if (id === 'apkTab') getForceUpdateApkLink();
+    if (id === 'termTab') refreshGitHubRunnerTerminal();
+  }
+
+  function toggleFullPreview() { document.getElementById('previewPane').classList.toggle('fullscreen'); }
+
+  function saveKeys() {
+    STORAGE_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) localStorage.setItem(id, el.value.trim());
+    });
+    const btn = document.getElementById('saveAllKeysBtn');
+    btn.classList.add('btn-saved-dim');
+    btn.innerText = "✅ Saved Successfully!";
+    setStatus("✅ All Keys, Firebase, Agora & AdMob saved!");
+    setTimeout(() => { btn.classList.remove('btn-saved-dim'); btn.innerText = "💾 Save All Keys & SDKs"; }, 3000);
+    if (localStorage.getItem('ghToken')) loadRepos();
+  }
+
+  function getSavedSdkConfig() {
+    return {
+      firebaseRaw: localStorage.getItem('firebaseJson') || '',
+      agoraAppId: localStorage.getItem('agoraAppId') || '',
+      admobAppId: localStorage.getItem('admobAppId') || '',
+      admobBannerId: localStorage.getItem('admobBannerId') || '',
+      admobInterstitialId: localStorage.getItem('admobInterstitialId') || ''
+    };
+  }
+
+  function startVoiceCoding() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return setStatus("❌ Voice not supported", false, true);
+    const rec = new SpeechRec();
+    rec.lang = 'hi-IN';
+    const micBtn = document.getElementById('micBtn');
+    micBtn.classList.add('recording');
+    setStatus("🎙️ Sun raha hoon... Boliye...", true);
+    rec.onresult = (e) => {
+      document.getElementById('aiPrompt').value = e.results[0][0].transcript;
+      micBtn.classList.remove('recording');
+      askAI();
+    };
+    rec.onerror = () => { micBtn.classList.remove('recording'); setStatus("❌ Awaaz nahi aayi", false, true); };
+    rec.onend = () => micBtn.classList.remove('recording');
+    rec.start();
+  }
+
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    document.getElementById('attachmentPreview').style.display = 'flex';
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachedImageBase64 = reader.result.split(',')[1];
+        attachedImageMime = file.type;
+        document.getElementById('attachName').innerText = "📷 Photo: " + file.name;
+      };
+      reader.readAsDataURL(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachedImageBase64 = null;
+        document.getElementById('codeEditor').value = reader.result;
+        updateLineNumbers();
+        runPreview();
+        document.getElementById('attachName').innerText = "📄 File: " + file.name;
+      };
+      reader.readAsText(file);
+    }
+  }
+
+  function clearAttachment() {
+    attachedImageBase64 = null;
+    attachedImageMime = null;
+    document.getElementById('fileUploadInput').value = "";
+    document.getElementById('attachmentPreview').style.display = 'none';
+  }
+
+  async function callSavedFixerAI(promptText) {
+    const geminiKey = localStorage.getItem('geminiKey');
+    const orKey = localStorage.getItem('orKey');
+    const provider = document.getElementById('aiProvider').value;
+
+    async function tryGemini() {
+      if (!geminiKey) throw new Error("Gemini key missing");
+      const url = "https://generativelanguage." + "googleapis." + "com/v1beta/models/gemini-2.5-flash:generateContent?key=" + geminiKey;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Gemini error");
+      return data.candidates[0].content.parts[0].text;
+    }
+
+    async function tryOpenRouter() {
+      if (!orKey) throw new Error("OpenRouter key missing");
+      const url = "https://openrouter." + "ai/api/v1/chat/completions";
+      const model = provider === 'or_qwen' ? "qwen/qwen-2.5-coder-32b-instruct:free" : "deepseek/deepseek-r1:free";
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${orKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, messages: [{ role: 'user', content: promptText }] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "OpenRouter error");
+      return data.choices[0].message.content;
+    }
+
+    if (provider.startsWith('or_')) {
+      try { return await tryOpenRouter(); } catch (_) {
+        if (geminiKey) return await tryGemini();
+        throw new Error("OpenRouter ya Gemini Key ⚙️ Keys tab mein check karein.");
+      }
+    } else {
+      try { return await tryGemini(); } catch (_) {
+        if (orKey) return await tryOpenRouter();
+        throw new Error("Gemini ya OpenRouter Key ⚙️ Keys tab mein dalein.");
+      }
+    }
+  }
+
+  async function callUnifiedAI(promptText, useImage = false) {
+    if (useImage && attachedImageBase64) {
+      const key = localStorage.getItem('geminiKey');
+      if (!key) throw new Error("Photo analysis ke liye Gemini Key ⚙️ Keys mein dalein.");
+      const url = "https://generativelanguage." + "googleapis." + "com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key;
+      const parts = [
+        { text: promptText },
+        { inline_data: { mime_type: attachedImageMime, data: attachedImageBase64 } }
+      ];
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts }] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Gemini Vision Error");
+      return data.candidates[0].content.parts[0].text;
+    }
+    return await callSavedFixerAI(promptText);
+  }
+
+  async function askAI() {
+    const promptInput = document.getElementById('aiPrompt');
+    const prompt = promptInput.value.trim();
+    const existingCode = document.getElementById('codeEditor').value;
+    if (!prompt && !attachedImageBase64) return setStatus("❌ Kuch likhein, bolein ya photo dalein!", false, true);
+
+    addChatMsg((attachedImageBase64 ? "📷 <b>[Photo]</b><br>" : "") + prompt, 'user');
+    promptInput.value = '';
+    setStatus("🤖 AI live code bana raha hai...", true);
+
+    const fullPrompt = `Return ONLY complete, working, single-file raw HTML/CSS/JS code without markdown backticks.\nRequest: ${prompt}\n\nExisting Code:\n${existingCode}`;
+    try {
+      let code = await callUnifiedAI(fullPrompt, !!attachedImageBase64);
+      code = code.replace(/^```[a-z]*\n/i, '').replace(/\n```$/i, '');
+      document.getElementById('codeEditor').value = code;
+      clearAttachment();
+      updateLineNumbers();
+      runPreview();
+      addChatMsg("✅ <b>Live Preview update ho gaya!</b> Upar dekhein.", 'ai');
+      setStatus("✅ Live Preview ready!");
+    } catch (e) {
+      addChatMsg("❌ " + e.message, 'ai');
+      setStatus("❌ " + e.message, false, true);
+    }
+  }
+
+  function runPreview() {
+    document.getElementById('previewFrame').srcdoc = document.getElementById('codeEditor').value;
+  }
+
+  async function scanCodeErrors() {
+    const code = document.getElementById('codeEditor').value;
+    const file = document.getElementById('filePath').value || "code";
+    if (!code.trim()) return setStatus("❌ Pehle code load karein!", false, true);
+
+    switchTab('copilotTab', document.querySelectorAll('.tab')[3]);
+    const area = document.getElementById('copilotReportArea');
+    const lines = code.split('\n');
+    const numberedLines = lines.map((l, i) => `${i + 1}: ${l}`);
+
+    const CHUNK_SIZE = 220;
+    const chunks = [];
+    for (let i = 0; i < numberedLines.length; i += CHUNK_SIZE) {
+      chunks.push(numberedLines.slice(i, i + CHUNK_SIZE).join('\n'));
+    }
+
+    area.innerHTML = `⏳ Copilot poore ${lines.length} lines (${chunks.length} part) scan kar raha hai...`;
+    setStatus(`🔍 Scanning all ${lines.length} lines...`, true);
+
+    let fullReportHtml = `<div style="margin-bottom:8px; color:#38bdf8; font-weight:bold;">📊 Total Lines Scanned: ${lines.length} (1 to ${lines.length})</div>`;
+
+    try {
+      for (let idx = 0; idx < chunks.length; idx++) {
+        setStatus(`🔍 Scanning part ${idx + 1}/${chunks.length} (Full Code)...`, true);
+        const partPrompt =
+          `Scan EVERY SINGLE LINE of this numbered code (Part ${idx + 1} of ${chunks.length}) for syntax errors, logic bugs, broken references, unclosed tags/brackets, or build/runtime issues.\n` +
+          `Always reference exact line numbers (e.g. Line 12). Explain in simple Hindi + English.\nFile: ${file}\n\n${chunks[idx]}`;
+        const rep = await callUnifiedAI(partPrompt, false);
+        fullReportHtml += `<div class="err-item"><b>Part ${idx + 1}/${chunks.length} Report:</b><br>${rep.replace(/\n/g, '<br>')}</div>`;
+        area.innerHTML = fullReportHtml;
+      }
+      setStatus(`✅ Poore ${lines.length} lines ka scan complete!`);
+    } catch (e) {
+      area.innerHTML = fullReportHtml + `<div class="err-item" style="color:#f87171;">❌ ${e.message}</div>`;
+      setStatus("❌ " + e.message, false, true);
+    }
+  }
+
+  async function autoFixErrors(customFailureContext = "") {
+    const code = document.getElementById('codeEditor').value;
+    if (!code.trim()) return setStatus("❌ Code khali hai.", false, true);
+    setStatus("🔧 AI (Gemini / OpenRouter) errors fix kar raha hai...", true);
+
+    const prompt = customFailureContext
+      ? `The GitHub build failed with this error:\n${customFailureContext}\n\nFix the code completely so the build succeeds. Return ONLY complete raw fixed code without markdown backticks:\n\n${code}`
+      : `Fix ALL syntax, runtime, and logic errors across the ENTIRE code below without skipping any part. Return ONLY complete raw fixed code without markdown backticks:\n\n${code}`;
+
+    let fixed = await callSavedFixerAI(prompt);
+    fixed = fixed.replace(/^```[a-z]*\n/i, '').replace(/\n```$/i, '');
+    document.getElementById('codeEditor').value = fixed;
+    updateLineNumbers();
+    runPreview();
+    setStatus("✅ AI ne errors fix kar diye!");
+    return fixed;
+  }
+
+  async function upsertRepoFile(repo, token, path, contentStr, commitMessage) {
+    let sha = null;
+    const getRes = await fetch(`${GH_API}/repos/${repo}/contents/${encodeURIComponent(path).replace(/%2F/g, '/')}`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing.sha;
+    }
+
+    const body = {
+      message: commitMessage,
+      content: btoa(unescape(encodeURIComponent(contentStr)))
+    };
+    if (sha) body.sha = sha;
+
+    const putRes = await fetch(`${GH_API}/repos/${repo}/contents/${encodeURIComponent(path).replace(/%2F/g, '/')}`, {
+      method: 'PUT',
+      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await putRes.json();
+    if (!putRes.ok) {
+      throw new Error(`Failed pushing ${path}: ${data.message || putRes.status}`);
+    }
+    return data.content?.sha || null;
+  }
+
+  function buildSecretsAndSdkYaml(appName) {
+    const safeApp = (appName || 'ZenApp').replace(/[^a-zA-Z0-9_-]/g, '');
+    return `name: Build ${safeApp} APK (Firebase + Agora + AdMob + Secrets)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+      OPENROUTER_API_KEY: \${{ secrets.OPENROUTER_API_KEY }}
+      FIREBASE_CONFIG_JSON: \${{ secrets.FIREBASE_CONFIG_JSON }}
+      AGORA_APP_ID: \${{ secrets.AGORA_APP_ID }}
+      ADMOB_APP_ID: \${{ secrets.ADMOB_APP_ID }}
+      ADMOB_BANNER_ID: \${{ secrets.ADMOB_BANNER_ID }}
+      ADMOB_INTERSTITIAL_ID: \${{ secrets.ADMOB_INTERSTITIAL_ID }}
+      KEYSTORE_BASE64: \${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: \${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: \${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: \${{ secrets.KEY_PASSWORD }}
+      APP_NAME: "${safeApp}"
+
+    steps:
+      - name: Checkout full repository
+        uses: actions/checkout@v4
+
+      - name: Merge Firebase, Agora & AdMob (GitHub Secrets + Repo Config)
+        run: |
+          mkdir -p app/src/main/assets app/src/main/res/values dist
+          cp -r . dist/ || true
+          rm -rf dist/.git dist/.github || true
+
+          if [ -n "\${FIREBASE_CONFIG_JSON}" ]; then
+            printf '%s' "\${FIREBASE_CONFIG_JSON}" > app/google-services.json
+            printf '%s' "\${FIREBASE_CONFIG_JSON}" > dist/google-services.json
+          elif [ -f "google-services.json" ]; then
+            cp google-services.json app/google-services.json
+            cp google-services.json dist/google-services.json
+          fi
+
+          cat <<EOF > app/src/main/assets/sdk_config.json
+          {
+            "appName": "\${APP_NAME}",
+            "agoraAppId": "\${AGORA_APP_ID}",
+            "admobAppId": "\${ADMOB_APP_ID}",
+            "admobBannerId": "\${ADMOB_BANNER_ID}",
+            "admobInterstitialId": "\${ADMOB_INTERSTITIAL_ID}",
+            "hasFirebaseSecret": \$([ -n "\${FIREBASE_CONFIG_JSON}" ] && echo true || echo false)
+          }
+          EOF
+          cp app/src/main/assets/sdk_config.json dist/sdk_config.json
+
+          cat <<EOF > app/src/main/res/values/strings.xml
+          <resources>
+            <string name="app_name">\${APP_NAME}</string>
+            <string name="agora_app_id">\${AGORA_APP_ID}</string>
+            <string name="admob_app_id">\${ADMOB_APP_ID}</string>
+            <string name="admob_banner_id">\${ADMOB_BANNER_ID}</string>
+            <string name="admob_interstitial_id">\${ADMOB_INTERSTITIAL_ID}</string>
+          </resources>
+          EOF
+
+      - name: Setup Node & Java 17
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Upload App Bundle + SDK Config Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${safeApp}-bundle
+          path: dist/
+`;
+  }
+
+  async function pushFullAppBundleToRepo() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    const activePath = document.getElementById('filePath').value.trim() || 'index.html';
+    const editorCode = document.getElementById('codeEditor').value || '<!DOCTYPE html><html><body><h1>Zen App</h1></body></html>';
+    const commitMsg = document.getElementById('commitMsg').value.trim() || 'Full app + Firebase/Agora/AdMob bundle push';
+    const appName = (document.getElementById('appBundleName')?.value || 'ZenApp').trim();
+    const sdk = getSavedSdkConfig();
+
+    if (!repo || !token) {
+      setStatus("❌ GitHub tab se Repo aur Token set karein.", false, true);
+      return false;
+    }
+
+    setStatus("📦 Poora App + Firebase/Agora/AdMob + YAML GitHub par ja raha hai...", true);
+    appendTerminal(`[bundle] Pushing full app to ${repo}...`);
+
+    const bundleFiles = [
+      { path: activePath, content: editorCode },
+      {
+        path: 'zen-app.config.json',
+        content: JSON.stringify({
+          appName,
+          entryFile: activePath,
+          usesGitHubSecrets: true,
+          sdk: {
+            firebaseConfigured: !!sdk.firebaseRaw,
+            agoraAppId: sdk.agoraAppId,
+            admobAppId: sdk.admobAppId,
+            admobBannerId: sdk.admobBannerId,
+            admobInterstitialId: sdk.admobInterstitialId
+          },
+          updatedAt: new Date().toISOString()
+        }, null, 2)
+      },
+      {
+        path: '.github/workflows/zen-secrets-apk.yml',
+        content: buildSecretsAndSdkYaml(appName)
+      }
+    ];
+
+    if (sdk.firebaseRaw) {
+      bundleFiles.push({ path: 'google-services.json', content: sdk.firebaseRaw });
+    }
+
+    try {
+      for (const f of bundleFiles) {
+        const sha = await upsertRepoFile(repo, token, f.path, f.content, commitMsg);
+        if (f.path === activePath && sha) currentSha = sha;
+        appendTerminal(`[bundle +] ${f.path} synced to ${repo}`);
+      }
+      setStatus("✅ Poora App, Firebase/Agora/AdMob aur YAML GitHub par push ho gaya!");
+      return true;
+    } catch (e) {
+      setStatus("❌ Bundle Push Error: " + e.message, false, true);
+      appendTerminal(`[bundle ERROR] ${e.message}`);
+      return false;
+    }
+  }
+
+  async function pushCode() {
+    const repo = document.getElementById('repoSelect').value;
+    const path = document.getElementById('filePath').value.trim();
+    const token = localStorage.getItem('ghToken');
+    const code = document.getElementById('codeEditor').value;
+    const msg = document.getElementById('commitMsg').value.trim() || "Updated via Zen AI";
+    if (!repo || !path || !token) return setStatus("❌ GitHub tab se Repo aur Token set karein.", false, true);
+
+    setStatus("💾 GitHub par Push ho raha hai...", true);
+    try {
+      const sha = await upsertRepoFile(repo, token, path, code, msg);
+      if (sha) currentSha = sha;
+      setStatus("✅ GitHub par Push ho gaya!");
+      appendTerminal(`[git push] ${repo} -> ${path} OK`);
+      return true;
+    } catch (e) {
+      setStatus("❌ Push Error: " + e.message, false, true);
+      appendTerminal(`[git push ERROR] ${e.message}`);
+      return false;
+    }
+  }
+
+  async function checkRepoSecretsStatus() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    const box = document.getElementById('apkStatusBox');
+    if (!repo || !token) return setStatus("❌ Repo aur Token set karein.", false, true);
+
+    setStatus("🔐 GitHub Repository Secrets check ho rahe hain...", true);
+    const res = await fetch(`${GH_API}/repos/${repo}/actions/secrets`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      box.innerHTML = `<div class="err-item">⚠️ Secrets list nahi padhi ja saki (${data.message || res.status}). YAML workflow GitHub Secrets (\${{ secrets.* }}) aur app config dono ko build mein uthayega.</div>`;
+      setStatus("⚠️ Secrets API check limited; YAML will use repo secrets.");
+      return;
+    }
+    const names = (data.secrets || []).map(s => s.name);
+    box.innerHTML = `<div style="background:#020617; padding:11px; border-radius:10px; border:1px solid #38bdf8;">
+      <b style="color:#38bdf8;">🔐 GitHub Secrets in ${repo} (${names.length}):</b><br>
+      <small style="color:#cbd5e1;">${names.length ? names.join(', ') : 'Koi secret name list nahi hua. YAML workflow \${{ secrets.* }} se automatically uthayega.'}</small>
+    </div>`;
+    setStatus(`✅ ${names.length} GitHub Secrets found in repo!`);
+  }
+
+  async function startRealApkBuild(isAutoRetry = false) {
+    if (!isAutoRetry) autoRetryCount = 0;
+    if (buildPollTimer) { clearInterval(buildPollTimer); buildPollTimer = null; }
+
+    runPreview();
+    updateLineNumbers();
+
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    switchTab('apkTab', document.querySelectorAll('.tab')[4]);
+
+    if (!repo || !token) {
+      setBuildProgressUI(10, "GitHub Repo/Token missing — ⚙️ Keys aur 📁 GitHub set karein");
+      setStatus("❌ Real Build ke liye GitHub Token aur Repo chunein!", false, true);
+      return;
+    }
+
+    setStatus("▶️ Start Build: Poora app + SDKs GitHub par bheje ja rahe hain...", true);
+    setBuildProgressUI(15, "Step 1/4: Poora app bundle, Firebase/Agora/AdMob & YAML push ho raha hai...");
+    appendTerminal(`=== START BUILD (${repo}) ===`);
+
+    const pushFull = document.getElementById('pushFullBundleToggle')?.checked !== false;
+    const pushed = pushFull ? await pushFullAppBundleToRepo() : await pushCode();
+    if (!pushed) {
+      setBuildProgressUI(15, "❌ GitHub Push fail hua");
+      return;
+    }
+
+    setBuildProgressUI(32, "Step 2/4: GitHub Actions workflow + Secrets trigger ho raha hai...");
+    const wfRes = await fetch(`${GH_API}/repos/${repo}/actions/workflows`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    const wfData = await wfRes.json();
+    const workflows = wfData.workflows || [];
+
+    if (!workflows.length) {
+      setBuildProgressUI(32, "⚠️ Repo mein workflow file nahi mili");
+      setStatus("⚠️ Workflow file nahi mili!", false, true);
+      return;
+    }
+
+    const wf = workflows.find(w => w.path.includes('zen-secrets-apk')) || workflows[0];
+    let triggered = false;
+    for (const branch of ['main', 'master']) {
+      const dispRes = await fetch(`${GH_API}/repos/${repo}/actions/workflows/${wf.id}/dispatches`, {
+        method: 'POST',
+        headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: branch })
+      });
+      if (dispRes.status === 204 || dispRes.ok) {
+        triggered = true;
+        appendTerminal(`[workflow] Triggered "${wf.name}" on "${branch}" using GitHub Secrets + SDK config`);
+        break;
+      }
+    }
+
+    setBuildProgressUI(triggered ? 45 : 38, `Step 3/4: GitHub Runner "${wf.name}" build chala raha hai...`);
+    await new Promise(r => setTimeout(r, 2500));
+    pollGitHubBuildProgress(repo, token, wf.id);
+  }
+
+  function pollGitHubBuildProgress(repo, token, workflowId) {
+    let ticks = 0;
+    buildPollTimer = setInterval(async () => {
+      ticks++;
+      try {
+        const runsRes = await fetch(`${GH_API}/repos/${repo}/actions/workflows/${workflowId}/runs?per_page=1`, {
+          headers: { 'Authorization': `token ${token}` }
+        });
+        const runsData = await runsRes.json();
+        const run = runsData.workflow_runs?.[0];
+        if (!run) return;
+
+        const jobsRes = await fetch(run.jobs_url, { headers: { 'Authorization': `token ${token}` } });
+        const jobsData = await jobsRes.json();
+        const steps = [];
+        (jobsData.jobs || []).forEach(j => {
+          (j.steps || []).forEach(s => steps.push(s));
+        });
+
+        const totalSteps = steps.length || 1;
+        const doneSteps = steps.filter(s => s.status === 'completed').length;
+        const activeStep = steps.find(s => s.status === 'in_progress');
+
+        let pct = run.status === 'queued'
+          ? Math.min(50, 45 + ticks * 2)
+          : Math.min(95, 50 + Math.round((doneSteps / totalSteps) * 45));
+
+        let stageLabel = activeStep
+          ? `Building: ${activeStep.name} (${doneSteps}/${totalSteps})`
+          : `Run #${run.run_number} (${run.status})`;
+
+        if (run.status === 'completed') {
+          clearInterval(buildPollTimer);
+          buildPollTimer = null;
+
+          if (run.conclusion === 'success') {
+            setBuildProgressUI(100, `✅ Build Success! Run #${run.run_number} complete`, steps);
+            setStatus(`✅ Build Success! (Run #${run.run_number})`);
+            appendTerminal(`[build #${run.run_number}] SUCCESS`);
+            getForceUpdateApkLink();
+          } else {
+            setBuildProgressUI(100, `❌ Build Failed! (Run #${run.run_number} - ${run.conclusion})`, steps);
+            setStatus(`❌ Build Failed (Run #${run.run_number})`, false, true);
+            appendTerminal(`[build #${run.run_number}] FAILED (${run.conclusion})`);
+
+            const failedSummary = await collectFailedStepsSummary(jobsData);
+            appendTerminal(failedSummary);
+
+            const autoFixEnabled = document.getElementById('autoFixOnFailToggle')?.checked;
+            if (autoFixEnabled && autoRetryCount < MAX_AUTO_RETRIES) {
+              autoRetryCount++;
+              setBuildProgressUI(72, `🤖 AI Auto-Fix chal raha hai (Attempt ${autoRetryCount}/${MAX_AUTO_RETRIES})...`, steps);
+              setStatus(`🤖 Build fail hua — AI khud fix karke dobara Start Build kar raha hai (${autoRetryCount}/${MAX_AUTO_RETRIES})...`, true);
+              appendTerminal(`[auto-fix] Attempting AI fix #${autoRetryCount} using saved Gemini/OpenRouter key...`);
+              try {
+                await autoFixErrors(failedSummary);
+                await new Promise(r => setTimeout(r, 1200));
+                await startRealApkBuild(true);
+              } catch (fixErr) {
+                setStatus("❌ Auto-Fix error: " + fixErr.message, false, true);
+                appendTerminal("[auto-fix ERROR] " + fixErr.message);
+                await diagnoseBuildFailure(true, failedSummary);
+              }
+            } else {
+              await diagnoseBuildFailure(true, failedSummary);
+            }
+          }
+          return;
+        }
+
+        setBuildProgressUI(pct, stageLabel, steps);
+        setStatus(`⏳ ${stageLabel}`, true);
+      } catch (err) {
+        appendTerminal(`[poll warning] ${err.message}`);
+      }
+    }, 4000);
+  }
+
+  async function collectFailedStepsSummary(jobsData) {
+    let failed = [];
+    (jobsData.jobs || []).forEach(job => {
+      if (job.conclusion === 'failure') {
+        failed.push(`Job "${job.name}" failed.`);
+      }
+      (job.steps || []).forEach(step => {
+        if (step.conclusion === 'failure') {
+          failed.push(`Job: ${job.name} -> Step Failed: ${step.name}`);
+        }
+      });
+    });
+    return failed.length ? failed.join('\n') : "Workflow job/step failed (check build configuration).";
+  }
+
+  async function refreshGitHubRunnerTerminal() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    if (!repo || !token) {
+      appendTerminal("[info] GitHub Repo aur Token ⚙️ Keys / 📁 GitHub mein set karein.");
+      return;
+    }
+    setStatus("🔄 GitHub Runner status sync ho raha hai...", true);
+    const runsRes = await fetch(`${GH_API}/repos/${repo}/actions/runs?per_page=1`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    const runsData = await runsRes.json();
+    const run = runsData.workflow_runs?.[0];
+    if (!run) {
+      appendTerminal(`[${repo}] Koi workflow run nahi mila.`);
+      setStatus("Ready.");
+      return;
+    }
+    const jobsRes = await fetch(run.jobs_url, { headers: { 'Authorization': `token ${token}` } });
+    const jobsData = await jobsRes.json();
+    let out = `\n--- GitHub Cloud Runner (${repo}) | Run #${run.run_number} [${run.status} / ${run.conclusion || 'running'}] ---`;
+    (jobsData.jobs || []).forEach(j => {
+      out += `\nJob: ${j.name} (${j.status}${j.conclusion ? '/' + j.conclusion : ''})`;
+      (j.steps || []).forEach(s => {
+        out += `\n  - Step #${s.number} ${s.name}: ${s.status}${s.conclusion ? ' -> ' + s.conclusion : ''}`;
+      });
+    });
+    appendTerminal(out);
+    setStatus("✅ Runner logs synced!");
+  }
+
+  async function autoFixAndRebuildFromFailure() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    if (!repo || !token) return setStatus("❌ Repo aur Token chunein.", false, true);
+    const runsRes = await fetch(`${GH_API}/repos/${repo}/actions/runs?per_page=1`, {
+      headers: { 'Authorization': `token ${token}` }
+    });
+    const runsData = await runsRes.json();
+    const run = runsData.workflow_runs?.[0];
+    let errText = "Build failed";
+    if (run) {
+      const jobsRes = await fetch(run.jobs_url, { headers: { 'Authorization': `token ${token}` } });
+      const jobsData = await jobsRes.json();
+      errText = await collectFailedStepsSummary(jobsData);
+    }
+    autoRetryCount = 0;
+    await autoFixErrors(errText);
+    await startRealApkBuild(true);
+  }
+
+  async function getForceUpdateApkLink() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    const box = document.getElementById('apkStatusBox');
+    if (!repo || !token) return;
+    setStatus("🔍 Force Update APK Link check ho raha hai...", true);
+    const [relRes, artRes] = await Promise.all([
+      fetch(`${GH_API}/repos/${repo}/releases/latest`, { headers: { 'Authorization': `token ${token}` } }),
+      fetch(`${GH_API}/repos/${repo}/actions/artifacts`, { headers: { 'Authorization': `token ${token}` } })
+    ]);
+    if (relRes.ok) {
+      const relData = await relRes.json();
+      const apkAsset = relData.assets?.find(a => a.name.endsWith('.apk'));
+      if (apkAsset) {
+        const directUrl = apkAsset.browser_download_url;
+        box.innerHTML = `<div style="background:#020617; padding:12px; border-radius:11px; border:2px solid #10b981;"><b style="color:#10b981;">✅ Force Update Direct APK Link:</b><input value="${directUrl}" readonly style="margin:7px 0; font-size:12px; color:#38bdf8;"><button class="btn btn-green" style="width:100%; justify-content:center; padding:11px;" onclick="navigator.clipboard.writeText('${directUrl}'); setStatus('✅ Link Copy ho gaya! Database mein paste karein.');">📋 Copy Link for Database</button></div>`;
+        setStatus("✅ Force Update Link ready!");
+        return;
+      }
+    }
+    const artData = await artRes.json();
+    if (artData.artifacts?.length > 0) {
+      const latest = artData.artifacts[0];
+      box.innerHTML = `<div style="background:#020617; padding:12px; border-radius:11px; border:1.5px solid #38bdf8;">✅ <b>Built Bundle/APK Ready:</b> ${latest.name}<br><button class="btn btn-green" style="width:100%; justify-content:center; margin-top:8px;" onclick="downloadApkFile('${latest.archive_download_url}', '${latest.name}.zip')">⬇️ Download Build ZIP</button></div>`;
+    } else {
+      box.innerHTML = "⏳ Abhi tak koi taiyar APK/Artifact nahi mila.";
+    }
+    setStatus("Ready.");
+  }
+
+  async function downloadApkFile(url, filename) {
+    const token = localStorage.getItem('ghToken');
+    const res = await fetch(url, { headers: { 'Authorization': `token ${token}` } });
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  async function publishLiveShare() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    if (!repo || !token) return setStatus("❌ GitHub tab se Repo chunein.", false, true);
+    await pushFullAppBundleToRepo();
+    await fetch(`${GH_API}/repos/${repo}/pages`, {
+      method: 'POST',
+      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: { branch: 'main', path: '/' } })
+    });
+    const [owner, repoName] = repo.split('/');
+    const url = `https://${owner}.github.io/${repoName}/`;
+    switchTab('apkTab', document.querySelectorAll('.tab')[4]);
+    const area = document.getElementById('shareLinkArea');
+    area.style.display = 'block';
+    area.innerHTML = `<b style="color:#38bdf8;">🌐 Live Web App Link:</b><input value="${url}" readonly style="margin:6px 0;"><button class="btn btn-blue" onclick="navigator.clipboard.writeText('${url}')">📋 Copy Link</button>`;
+  }
+
+  async function createNewRepo() {
+    const name = document.getElementById('newRepoName').value.trim();
+    const token = localStorage.getItem('ghToken');
+    if (!name || !token) return;
+    const res = await fetch(`${GH_API}/user/repos`, {
+      method: 'POST',
+      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, private: false, auto_init: true })
+    });
+    if (res.ok) {
+      const created = await res.json();
+      document.getElementById('newRepoName').value = '';
+      await loadRepos();
+      document.getElementById('repoSelect').value = created.full_name;
+      await loadFiles();
+      setStatus(`✅ Nayi repo "${created.full_name}" ban gayi aur select ho gayi!`);
+    }
+  }
+
+  async function loadRepos() {
+    const token = localStorage.getItem('ghToken');
+    if (!token) {
+      syncRepoDropdownWithSavedCustom();
+      return;
+    }
+    try {
+      const uRes = await fetch(`${GH_API}/user`, { headers: { 'Authorization': `token ${token}` } });
+      if (uRes.ok) {
+        const uData = await uRes.json();
+        ghUserLogin = uData.login || "";
+      }
+    } catch (_) {}
+
+    const res = await fetch(`${GH_API}/user/repos?sort=updated&per_page=100`, { headers: { 'Authorization': `token ${token}` } });
+    if (!res.ok) {
+      syncRepoDropdownWithSavedCustom();
+      return;
+    }
+    const repos = await res.json();
+    const prevSelected = document.getElementById('repoSelect').value;
+    const sel = document.getElementById('repoSelect');
+    sel.innerHTML = '<option value="">-- Select Repository --</option>';
+    repos.forEach(r => sel.innerHTML += `<option value="${r.full_name}">${r.full_name}</option>`);
+    syncRepoDropdownWithSavedCustom(prevSelected);
+    setStatus(`✅ ${repos.length} GitHub Repos connected!`);
+  }
+
+  async function loadFiles() {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    currentSha = null;
+    updateLineNumbers();
+    if (!repo) return;
+    if (!token) {
+      document.getElementById('fileList').innerHTML = `<small style="color:#94a3b8;">📌 Selected: <b>${repo}</b> (Files/Build ke liye ⚙️ Keys mein GitHub Token dalein).</small>`;
+      return;
+    }
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/`, { headers: { 'Authorization': `token ${token}` } });
+    if (!res.ok) {
+      document.getElementById('fileList').innerHTML = `<small style="color:#94a3b8;">📌 Selected: <b>${repo}</b> (Nayi repo ya files push karne par yahan dikhengi).</small>`;
+      return;
+    }
+    const files = await res.json();
+    const listDiv = document.getElementById('fileList');
+    listDiv.innerHTML = '<b>Files:</b>';
+    if (Array.isArray(files)) {
+      files.forEach(f => {
+        if (f.type === 'file') {
+          listDiv.innerHTML += `<div class="file-row"><span style="cursor:pointer; color:#38bdf8; font-weight:bold; flex:1;" onclick="selectAndOpen('${f.path}')">📄 ${f.path}</span><button class="btn btn-red" style="padding:3px 7px;" onclick="deleteFile('${f.path}', '${f.sha}')">🗑️</button></div>`;
+        }
+      });
+    }
+  }
+
+  async function deleteFile(path, sha) {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    if (!confirm(`Delete ${path}?`)) return;
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: "Deleted", sha: sha })
+    });
+    if (res.ok) loadFiles();
+  }
+
+  function selectAndOpen(path) { document.getElementById('filePath').value = path; openFile(); }
+
+  async function openFile() {
+    const repo = document.getElementById('repoSelect').value;
+    const path = document.getElementById('filePath').value.trim();
+    const token = localStorage.getItem('ghToken');
+    if (!repo || !path) return;
+    const res = await fetch(`${GH_API}/repos/${repo}/contents/${path}`, { headers: { 'Authorization': `token ${token}` } });
+    if (!res.ok) { currentSha = null; return setStatus("⚠️ Nayi file banegi."); }
+    const data = await res.json();
+    currentSha = data.sha;
+    document.getElementById('codeEditor').value = decodeURIComponent(escape(atob(data.content)));
+    updateLineNumbers();
+    runPreview();
+    switchTab('codeTab', document.querySelectorAll('.tab')[2]);
+    setStatus(`✅ ${path} load ho gayi!`);
+  }
+
+  async function diagnoseBuildFailure(silentBanner = false, precomputedSummary = "") {
+    const repo = document.getElementById('repoSelect').value;
+    const token = localStorage.getItem('ghToken');
+    const box = document.getElementById('apkStatusBox');
+    if (!repo || !token) return setStatus("❌ Pehle GitHub tab se Repo chunein.", false, true);
+
+    if (!silentBanner) setStatus("🔍 Build failure ki asli wajah check ho rahi hai...", true);
+
+    let errorSummary = precomputedSummary;
+    if (!errorSummary) {
+      const runsRes = await fetch(`${GH_API}/repos/${repo}/actions/runs?per_page=1`, {
+        headers: { 'Authorization': `token ${token}` }
+      });
+      const runsData = await runsRes.json();
+      const latestRun = runsData.workflow_runs?.[0];
+      if (!latestRun) return setStatus("⚠️ Koi build run nahi mila.");
+      const jobsRes = await fetch(latestRun.jobs_url, { headers: { 'Authorization': `token ${token}` } });
+      const jobsData = await jobsRes.json();
+      errorSummary = await collectFailedStepsSummary(jobsData);
+    }
+
+    let aiAdvice = "";
+    try {
+      aiAdvice = await callSavedFixerAI(`My GitHub APK Build failed at:\n${errorSummary}\n\nExplain in 3 short Hindi bullet points why this happens and which file to fix.`);
+    } catch (e) {
+      aiAdvice = "AI diagnosis ke liye ⚙️ Keys mein Gemini ya OpenRouter key check karein.";
+    }
+
+    box.innerHTML += `
+      <div style="background:rgba(127,29,29,0.4); border:1px solid #ef4444; padding:12px; border-radius:10px; margin-top:10px;">
+        <b style="color:#f87171;">❌ Build Failure Report:</b><br>
+        <small>${errorSummary.replace(/\n/g, '<br>')}</small><br><br>
+        <b style="color:#38bdf8;">🤖 AI Solution:</b><br>${aiAdvice.replace(/\n/g, '<br>')}
+      </div>`;
+    if (!silentBanner) setStatus("✅ Build failure ka karan mil gaya!");
+  }
+</script>
+</body>
+</html>
